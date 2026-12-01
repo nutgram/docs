@@ -17,10 +17,10 @@ Here is an example:
 $bot->onCommand('start', function(Nutgram $bot){
     $bot->sendMessage(
         text: 'Welcome!',
-        reply_markup: InlineKeyboardMarkup::make()
+        reply_markup: new InlineKeyboardMarkup()
             ->addRow(
-                InlineKeyboardButton::make('A', callback_data: 'type:a'),
-                InlineKeyboardButton::make('B', callback_data: 'type:b')
+                new InlineKeyboardButton('A', callback_data: 'type:a'),
+                new InlineKeyboardButton('B', callback_data: 'type:b')
             )
     );
 });
@@ -63,9 +63,9 @@ Here is an example:
 $bot->onCommand('start', function(Nutgram $bot){
     $bot->sendMessage(
         text: 'Welcome!',
-        reply_markup: ReplyKeyboardMarkup::make()->addRow(
-            KeyboardButton::make('Give me food!'),
-            KeyboardButton::make('Give me animal!'),
+        reply_markup: new ReplyKeyboardMarkup()->addRow(
+            new KeyboardButton('Give me food!'),
+            new KeyboardButton('Give me animal!'),
         )
     );
 });
@@ -93,7 +93,7 @@ $bot->onText('Give me animal!', function (Nutgram $bot) {
 You can pass optional parameters to the `ReplyKeyboardMarkup` class:
 
 ```php
-ReplyKeyboardMarkup::make(
+new ReplyKeyboardMarkup(
     resize_keyboard: true,
     one_time_keyboard: true,
     input_field_placeholder: 'Type something',
@@ -114,7 +114,7 @@ To remove the reply keyboard, you can use the `ReplyKeyboardRemove` class:
 $bot->onCommand('cancel', function (Nutgram $bot) {
     $bot->sendMessage(
         text: 'Removing keyboard...',
-        reply_markup: ReplyKeyboardRemove::make(true),
+        reply_markup: new ReplyKeyboardRemove(true),
     )?->delete();
 });
 ```
@@ -140,7 +140,7 @@ Here is an example:
 $bot->onCommand('start', function(Nutgram $bot){
     $bot->sendMessage(
         text: 'Welcome!',
-        reply_markup: ForceReply::make(
+        reply_markup: new ForceReply(
             force_reply: true,
             input_field_placeholder: 'Type something',
             selective: true,

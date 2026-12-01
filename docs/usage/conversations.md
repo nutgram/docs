@@ -101,9 +101,15 @@ class AskIceCreamConversation extends Conversation {
     {
         $bot->sendMessage(
             text: 'How big should be you ice cream cup?', 
-            reply_markup: InlineKeyboardMarkup::make()
-                ->addRow(InlineKeyboardButton::make('Small', callback_data: 'S'), InlineKeyboardButton::make('Medium', callback_data: 'M'))
-                ->addRow(InlineKeyboardButton::make('Big', callback_data: 'L'), InlineKeyboardButton::make('Super Big', callback_data: 'XL')),
+            reply_markup: new InlineKeyboardMarkup()
+                ->addRow(
+                    new InlineKeyboardButton('Small', callback_data: 'S'), 
+                    new InlineKeyboardButton('Medium', callback_data: 'M'),
+                )
+                ->addRow(
+                    new InlineKeyboardButton('Big', callback_data: 'L'), 
+                    new InlineKeyboardButton('Super Big', callback_data: 'XL'),
+                ),
         );
         $this->next('askFlavors');
     }

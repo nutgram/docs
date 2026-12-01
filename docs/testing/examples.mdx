@@ -67,7 +67,7 @@ $bot->hearText('/remove_keyboard')
     ->reply()
     ->assertReplyMessage([
         'text' => 'Removing keyboard...',
-        'reply_markup' => ReplyKeyboardRemove::make(true),
+        'reply_markup' => new ReplyKeyboardRemove(true),
     ])
     ->assertCalled('deleteMessage');
 ```
@@ -79,7 +79,7 @@ $bot->hearText('/remove_keyboard')
 $bot->onCommand('remove_keyboard', function (Nutgram $bot) {
     $message = $bot->sendMessage(
         text: 'Removing keyboard...',
-        reply_markup: ReplyKeyboardRemove::make(true),
+        reply_markup: new ReplyKeyboardRemove(true),
     );
     $message->delete();
 });
@@ -147,8 +147,8 @@ $bot->willStartConversation()
     ->reply()
     ->assertReplyMessage([
         'text' => 'Send your feedback',
-        'reply_markup' => InlineKeyboardMarkup::make()->addRow(
-            InlineKeyboardButton::make('Cancel', callback_data: 'feedback.cancel'),
+        'reply_markup' => new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel'),
         ),
     ])
     ->assertActiveConversation();
@@ -167,8 +167,8 @@ $bot->willStartConversation()
     ->reply()
     ->assertReplyMessage([
         'text' => 'Send your feedback',
-        'reply_markup' => InlineKeyboardMarkup::make()->addRow(
-            InlineKeyboardButton::make('Cancel', callback_data: 'feedback.cancel'),
+        'reply_markup' => new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel'),
         ),
     ])
     ->assertActiveConversation();
@@ -196,8 +196,8 @@ class FeedbackConversation extends Conversation
         // ask for feedback
         $bot->sendMessage(
             text: 'Send your feedback',
-            reply_markup: InlineKeyboardMarkup::make()->addRow(
-                InlineKeyboardButton::make('Cancel', callback_data: 'feedback.cancel')
+            reply_markup: new InlineKeyboardMarkup()->addRow(
+                new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel')
             ),
         );
 

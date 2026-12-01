@@ -649,10 +649,10 @@ $bot = new Nutgram($_ENV['TOKEN']);
 $bot->onCommand('start', function (Nutgram $bot) {
     $bot->sendMessage(
         text: 'Choose an option:',
-        reply_markup: InlineKeyboardMarkup::make()->addRow(
-            InlineKeyboardButton::make('One', callback_data: 'one'),
-            InlineKeyboardButton::make('Two', callback_data: 'two'),
-            InlineKeyboardButton::make('Cancel', callback_data: 'cancel'),
+        reply_markup: new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('One', callback_data: 'one'),
+            new InlineKeyboardButton('Two', callback_data: 'two'),
+            new InlineKeyboardButton('Cancel', callback_data: 'cancel'),
         )
     );
 });
@@ -680,10 +680,10 @@ $bot = new Nutgram($_ENV['TOKEN']);
 $bot->onCommand('start', function (Nutgram $bot) {
     $bot->sendMessage(
         text: 'Choose an option:',
-        reply_markup: InlineKeyboardMarkup::make()->addRow(
-            InlineKeyboardButton::make('One', callback_data: 'number 1'),
-            InlineKeyboardButton::make('Two', callback_data: 'number 2'),
-            InlineKeyboardButton::make('Cancel', callback_data: 'cancel'),
+        reply_markup: new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('One', callback_data: 'number 1'),
+            new InlineKeyboardButton('Two', callback_data: 'number 2'),
+            new InlineKeyboardButton('Cancel', callback_data: 'cancel'),
         )
     );
 });
@@ -1253,17 +1253,21 @@ $bot->onCommand('start', StartCommand::class)
 
 </TabItem>
 
-<TabItem value="command-class" label="Command Class">
+<TabItem value="oop" label="OOP + Interfaces">
 
 ```php
 // 1. create a command class like "StartCommand.php":
-class StartCommand extends Command
+class StartCommand implements Command, Ephemeral
 {
-    protected string $command = 'start';
+    public function description(): string|array
+    {
+        return 'Start command';
+    }
 
-    protected ?string $description = 'The start command!';
-
-    protected bool $isEphemeral = true;
+    public function ephemeral(): bool
+    {
+        return true;
+    }
 
     public function handle(Nutgram $bot): void
     {
