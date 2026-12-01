@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknutgram_docs=globalThis.webpackChunknutgram_docs||[]).push([[7180],{57180(a,c,e){e.d(c,{createPacketServices:()=>s.$});var s=e(64824);e(69302)}}]);

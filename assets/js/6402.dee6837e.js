@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknutgram_docs=globalThis.webpackChunknutgram_docs||[]).push([[6402],{26402(c,e,a){a.d(e,{createArchitectureServices:()=>r.S});var r=a(45016);a(69302)}}]);
