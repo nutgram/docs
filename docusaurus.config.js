@@ -144,6 +144,8 @@ const config = {
         hashed: true,
       }),
     ],
+    // llms.txt, Markdown pages and the agent skills: see docs/configuration/ai.md
+    './plugins/agents',
   ],
 };
 

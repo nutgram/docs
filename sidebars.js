@@ -33,6 +33,7 @@ const sidebars = {
                 'configuration/logging',
                 'configuration/laravel',
                 'configuration/symfony',
+                'configuration/ai',
             ],
         },
         {
