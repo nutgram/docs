@@ -3,7 +3,7 @@ title: ''
 sidebar_position: 1
 ---
 
-<p align="center">
+<div align="center">
   <img src="/img/logo-white-border.svg" width="400px"/>
 
 
@@ -12,7 +12,7 @@ sidebar_position: 1
 [![Total Downloads](https://img.shields.io/packagist/dt/nutgram/nutgram.svg?style=flat-square)](https://packagist.org/packages/nutgram/nutgram)
 [![License](https://poser.pugx.org/nutgram/nutgram/license)](//packagist.org/packages/nutgram/nutgram)
 
-</p>
+</div>
 
 > The Telegram bot library that doesn't drive you nuts
 

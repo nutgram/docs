@@ -3,7 +3,7 @@ title: ''
 sidebar_position: 1
 ---
 
-<p align="center">
+<div align="center">
   <img src="https://i.imgur.com/0KjYtTJ.png" width="400px"/>
 
 
@@ -14,7 +14,7 @@ sidebar_position: 1
 [![API](https://img.shields.io/badge/Telegram%20Bot%20API-5.7%09--%20January%2031,%202022-blue.svg)](https://core.telegram.org/bots/api)
 [![License](https://poser.pugx.org/nutgram/nutgram/license)](//packagist.org/packages/nutgram/nutgram)
 
-</p>
+</div>
 
 > The Telegram bot library that doesn't drive you nuts
 
