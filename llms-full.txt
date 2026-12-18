@@ -1,0 +1,5938 @@
+# Nutgram 5.x documentation
+
+> The Telegram bot framework that doesn't drive you nuts.
+
+---
+
+# Introduction
+
+![](https://nutgram.dev/img/logo-intro.png)
+
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/nutgram/nutgram.svg?style=flat-square)](https://packagist.org/packages/nutgram/nutgram)
+[![Maintainability](https://api.codeclimate.com/v1/badges/86c4ca3dae8f64db80f7/maintainability)](https://codeclimate.com/github/nutgram/nutgram/maintainability)
+[![Total Downloads](https://img.shields.io/packagist/dt/nutgram/nutgram.svg?style=flat-square)](https://packagist.org/packages/nutgram/nutgram)
+[![License](https://poser.pugx.org/nutgram/nutgram/license)](https://packagist.org/packages/nutgram/nutgram)
+
+> The Telegram bot library that doesn't drive you nuts
+
+Taking advantage of the **PHP 8.2** features, this framework and tries to make the **speed**, **scalability** and **flexibility** of use its strength, allowing to quickly make simple bots, but at the same time, it provides
+more **advanced features** to handle even the most complicated flows.
+
+```php
+<?php
+
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function(Nutgram $bot) {
+    $bot->sendMessage('Ciao!');
+});
+
+$bot->onText('My name is {name}', function(Nutgram $bot, string $name) {
+    $bot->sendMessage("Hi $name");
+});
+
+$bot->run();
+
+```
+
+---
+
+# Installation
+
+## Composer
+
+You can install the package as usual via Composer:
+
+```bash
+composer require nutgram/nutgram
+```
+
+> **Tip**: If you are using Laravel or Symfony frameworks, be sure to read their dedicated pages for a better
+> development experience.
+>
+> - [Laravel](https://nutgram.dev/docs/configuration/laravel.md)
+> - [Symfony](https://nutgram.dev/docs/configuration/symfony.md)
+
+## Configuration
+
+The framework can work out-of-the-box without much configuration, the only mandatory parameter is (obviously) the
+Telegram API token:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram('you telegram token here');
+```
+
+In addition, it's possible to specify a list of options as second argument, like that:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Configuration;
+
+$config = new Configuration(
+    clientTimeout: 10, // default in seconds, when contacting the Telegram API
+);
+
+$bot = new Nutgram('you telegram token here', $config);
+```
+
+Here a list of all the options you can specify:
+
+### `apiUrl`
+
+- **type:** `string`
+- **default:** `'https://api.telegram.org'`
+- Useful if you need to change to a local or different API server.\
+  **WARNING:** If the server does not support HTTP/2, remember to disable `enableHttp2` in the configuration.
+
+### `enableHttp2`
+
+- **type:** `bool`
+- **default:** `true`
+- Enable HTTP/2 support
+
+### `botName`
+
+- **type:** `string`
+- **default:** `null`
+- Useful when the bot is a group bot
+  (with [Group Privacy](https://core.telegram.org/bots/features#privacy-mode) **disabled**)
+  and you need to specify the bot name.
+
+### `isLocal`
+
+- **type:** `bool`
+- **default:** `false`
+- Enable the local mode when used along a self-hosted Telegram Bot API server.\
+  _Nutgram will copy the file from your Telegram Bot API server instead downloading it._\
+  **WARNING:** If your local server does not support HTTP/2, remember to disable `enableHttp2` in the configuration.
+
+### `localPathTransformer`
+
+- **type:** `callable(string $path): string`
+- **default:** `null`
+- Useful if you need to remap a relative file path when used along `is_local` config.
+
+### `testEnv`
+
+- **type:** `bool`
+- **default:** `false`
+- Enable test environments useful when working with [Web Apps](https://core.telegram.org/bots/webapps#testing-web-apps).
+
+### `clientTimeout`
+
+- **type:** `int`
+- **default:** `5`
+- In seconds, define the timeout when sending requests to the Telegram API.
+
+### `cache`
+
+- **type:** `string` (FQCN) or class instance
+- **default:** `SergiX44\Nutgram\Cache\Adapters\ArrayCache`
+- The object used to store conversation and data, must implements the PSR-16 `CacheInterface`.
+
+### `conversationTtl`
+
+- **type:** `DateInterval|int|null`
+- **default:** `43200` (12 hours)
+- The time-to-live for a conversation in seconds or a `DateInterval` object.\
+  Set to `null` to disable the TTL.
+
+### `clientOptions`
+
+- **type:** `array`
+- **default:** `[]`
+- An array of options for the underlying [Guzzle HTTP client](https://docs.guzzlephp.org/en/stable/quickstart.html).\
+  Checkout the Guzzle documentation for further informations.
+
+### `pollingTimeout`
+
+- **type:** `int`
+- **default:** `10`
+- In seconds, define the timeout when polling updates from the Telegram API.
+
+### `pollingLimit`
+
+- **type:** `int`
+- **default:** `100`
+- Define the maximum number of updates to be retrieved from the Telegram API.
+
+### `pollingAllowedUpdates`
+
+- **type:** `array`
+- **default:** `['message', 'edited_message', 'channel_post', 'edited_channel_post', 'business_connection', 'business_message', 'edited_business_message', 'deleted_business_messages', 'message_reaction', 'message_reaction_count', 'inline_query', 'chosen_inline_result', 'callback_query', 'shipping_query', 'pre_checkout_query', 'purchased_paid_media', 'poll', 'poll_answer', 'my_chat_member', 'chat_member', 'chat_join_request', 'chat_boost', 'removed_chat_boost'];`
+- Define the allowed updates to be retrieved from the Telegram API.
+
+### `logger`
+
+- **type:** `Psr\Log\LoggerInterface`
+- **default:** `Psr\Log\NullLogger`
+- The logger used to log debug http requests.\
+  [Check out the Logging page for other info.](https://nutgram.dev/docs/configuration/logging.md)
+
+### `container`
+
+- **type:** `Psr\Container\ContainerInterface`
+- **default:** `null`
+- Delegate container to resolve dependencies.
+
+---
+
+# Cache
+
+Nutgram accepts as a cache system any adapter that implements the PSR-16 `CacheInterface` interface.
+
+By default, it uses the internal `ArrayCache` class, which is non-persistent, useful only when the bot is running in
+polling mode.
+
+> **Danger**: Without configuring a cache adapter accordingly, feature like global or per-user object storage and conversations will not work when using the `Webhook` mode.
+
+## Configuration
+
+> **Tip**: If you are using Laravel or Symfony frameworks, you can skip this section, but take a look at the corresponding section
+> for your framework:
+>
+> - [Laravel](https://nutgram.dev/docs/configuration/laravel.md#cache)
+> - [Symfony](https://nutgram.dev/docs/configuration/symfony.md#cache)
+
+To specify a different cache adapter, you need to pass the instance at the bot instantiation. The following example, we
+are using the [Symfony Cache](https://symfony.com/doc/current/components/cache.html), since they are providing multiple
+adapters out-of-the-box:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Psr16Cache;
+use SergiX44\Nutgram\Configuration;
+
+$psr6Cache = new FilesystemAdapter();
+$psr16Cache = new Psr16Cache($psr6Cache);
+
+$bot = new Nutgram('TOKEN', new Configuration(
+    cache: $psr16Cache
+));
+```
+
+---
+
+# Logging
+
+Nutgram accepts as a logger system any adapter that implements the PSR-3 `LoggerInterface` interface.
+
+By default, it uses the internal `NullLogger` class,
+which is a fall-back "black hole" implementation if no logger is given to it.
+
+## Configuration
+
+> **Tip**: If you are using Laravel or Symfony frameworks, you can skip this section, but take a look at the corresponding section
+> for your framework:
+>
+> - [Laravel](https://nutgram.dev/docs/configuration/laravel.md#logging)
+> - [Symfony](https://nutgram.dev/docs/configuration/symfony.md#logging)
+
+To specify a different logger adapter, you need to pass the instance at the bot instantiation. The following example, we
+are using the built-in `SergiX44\Nutgram\Logger\ConsoleLogger`, that can be used to log the requests to the console.
+Useful when used with Polling running mode.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Logger\ConsoleLogger;
+use SergiX44\Nutgram\Configuration;
+
+$bot = new Nutgram('TOKEN', new Configuration(
+    logger: ConsoleLogger::class
+);
+```
+
+---
+
+# Laravel
+
+Instead of installing the base `nutgram/nutgram` package,
+you have to install a specific version of the package: [nutgram/laravel](https://github.com/nutgram/laravel)
+
+```bash
+composer require nutgram/laravel
+
+# remove the base package if you have installed it:
+# composer remove nutgram/nutgram
+```
+
+In you `.env` file, you should only define the `TELEGRAM_TOKEN` var, that's it!
+
+```bash
+TELEGRAM_TOKEN="api-telegram-token"
+```
+
+The framework instance, is available anywhere via the DI container, for example:
+
+```php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use SergiX44\Nutgram\Nutgram;
+
+class TelegramController extends Controller
+{
+    /**
+     * Handle the request.
+     */
+    public function handle(Nutgram $bot)
+    {
+        //
+    }
+}
+```
+
+## Configuration
+
+To expose the undelying configuration, you need to publish the configuration file:
+
+```bash
+php artisan vendor:publish --provider="Nutgram\Laravel\NutgramServiceProvider" --tag="nutgram"
+```
+
+In the `config/nutgram.php` file, you will find something like that:
+
+```php
+    // The Telegram BOT api token
+    'token' => env('TELEGRAM_TOKEN'),
+
+    // if the webhook mode must validate the incoming IP range is from a telegram server
+    'safe_mode' => env('APP_ENV', 'local') === 'production',
+
+    // Extra or specific configurations
+    'config' => [],
+
+    // Set if the service provider should automatically load
+    // handlers from /routes/telegram.php
+    'routes' => true,
+
+    // Enable or disable Nutgram mixins
+    'mixins' => false,
+
+    // Path to save files generated by nutgram:make command
+    'namespace' => app_path('Telegram'),
+
+    // Set log channel
+    'log_channel' => env('TELEGRAM_LOG_CHANNEL', 'null'),
+```
+
+The second `config` array, is basically any configuration option, already
+explained [here](https://nutgram.dev/docs/configuration/installation.md#configuration).
+
+> **Caution**: However, please remember to convert the keys to **snake\_case**.\
+> Additionally, any keys starting with `polling` should be divided into a sub-array.
+
+The third `routes`, set if the service provider should load the handlers form the folder `routes/telegram.php`, by
+default is `true`.
+
+## Commands
+
+The framework automatically register some useful commands in your Laravel application:
+
+- `nutgram:list`
+  - List all registered handlers
+- `nutgram:hook:info`
+  - Get current webhook status
+- `nutgram:hook:remove {--d|drop-pending-updates}`
+  - Remove the bot webhook
+- `nutgram:hook:set {url}`
+  - Set the bot webhook
+- `nutgram:register-commands`
+  - Register the bot commands, see [automatically register bot commands](https://nutgram.dev/docs/usage/handlers.md#automatically-register-bot-commands)
+- `nutgram:listen`
+  - Start the bot for development and reloads after every update.
+- `nutgram:run`
+  - Start the bot in long polling mode. Useful in development mode.
+- `nutgram:make:command {name}`
+  - Create a new command class, see [Commands](https://nutgram.dev/docs/usage/handlers.md#registercommand)
+- `nutgram:make:conversation {name} {--menu}`
+  - Create a new conversation class, see [Conversations](https://nutgram.dev/docs/usage/conversations.md#creating-conversations)
+- `nutgram:make:handler {name}`
+  - Create a new handler class, see [Handlers](https://nutgram.dev/docs/usage/handlers.md#oop)
+- `nutgram:make:middleware {name}`
+  - Create a new middleware class, see [Middleware](https://nutgram.dev/docs/usage/middleware.md#oop)
+- `nutgram:make:exception {name}`
+  - Create a new ApiException class, see [Register API exceptions](https://nutgram.dev/docs/usage/handlers.md#register-api-exceptions)
+- `nutgram:ide:generate`
+  - Generate a file helping IDEs to autocomplete [mixins](#mixins) methods.
+- `nutgram:logout {--d|drop-pending-updates}`
+  - Log out from the cloud Bot API server
+
+# Cache
+
+The cache adapter gets automatically configured by Laravel; make sure to configure the appropriate driver inside your
+`config/cache.php` and `.env` file.
+
+## Logging
+
+### `telegram` channel
+
+The framework provides a channel to log any data you want to a Telegram chat.\
+To use it, you need to create the `telegram` channel inside the `config/logging.php` file:
+
+```php
+'telegram' => [
+    'driver' => 'custom',
+    'via' => \Nutgram\Laravel\Log\NutgramLogger::class,
+    'level' => 'debug',
+    'chat_id' => env('NUTGRAM_LOG_CHAT_ID'), // any chat_id where bot can write messages
+]
+```
+
+To get a Telegram chat ID (user, group, or channel), the easiest method is to message a bot like `@getidsbot` or `@rawdatabot` and send `/start`, which returns your personal ID. For group/channel IDs, add the bot to the group or forward a message from that channel to the bot.
+
+Now, you can log any data to the chat using the `telegram` channel:
+
+```php
+Log::channel('telegram')->info('Hello world!', ['xyz' => 123]);
+```
+
+#### Output:
+
+![logger](https://i.imgur.com/Gph2XmO.png)
+
+### `nutgram` channel
+
+The framework provides a channel formatter to show the [Nutgram logs](https://nutgram.dev/docs/configuration/logging.md) in a more readable way in the console.\
+To use it, you need to create the `nutgram` channel inside the `config/logging.php` file:
+
+```php
+'nutgram' => [
+    'driver' => 'monolog',
+    'level' => env('LOG_LEVEL', 'debug'),
+    'handler' => StreamHandler::class,
+    'formatter' => Nutgram\Laravel\Log\NutgramFormatter::class,
+    'with' => [
+        'stream' => 'php://stderr',
+    ],
+    'processors' => [PsrLogMessageProcessor::class],
+],
+```
+
+Then add the `nutgram` channel to the `TELEGRAM_LOG_CHANNEL` env var:
+
+```dotenv
+TELEGRAM_LOG_CHANNEL=nutgram
+```
+
+#### Output:
+
+![logger](https://i.imgur.com/SU7P8Ug.png)
+
+## Handlers definition
+
+The `routes/telegram.php` should be something like this:
+
+```php
+<?php
+/** @var SergiX44\Nutgram\Nutgram $bot */
+
+use SergiX44\Nutgram\Nutgram;
+
+/*
+|--------------------------------------------------------------------------
+| Nutgram Handlers
+|--------------------------------------------------------------------------
+|
+| Here is where you can register telegram handlers for Nutgram. These
+| handlers are loaded by the NutgramServiceProvider. Enjoy!
+|
+*/
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    return $bot->sendMessage('Hello, world!');
+})->description('The start command!');
+```
+
+This file is automatically loaded by the framework, so here is where you should define middleware, handlers and
+conversations.
+
+## Mixins
+
+Nutgram provides a few mixins to help you work best with Laravel.
+
+Just enable the `mixins` option in the `config/nutgram.php` file, and you will be able to use them in your handlers.
+
+- `Nutgram` class:
+  - `downloadFileToDisk(File $file, string $path, string $disk = null, array $clientOpt = []): bool`\
+    _Save a File to Laravel disk._
+
+- `File` class:
+  - `saveToDisk(string $path, string $disk = null, array $clientOpt = []): bool`\
+    _Save the File to Laravel disk._
+
+## Webhook updates
+
+For production mode, the webhook mode is recommended. Run the bot in that way is really simple, you should just create a
+new route and call the `run` method on the bot instance:
+
+```php
+// routes/api.php
+
+Route::post('/webhook', fn(Nutgram $bot) => $bot->run());
+```
+
+> **Tip**: When calling the `run()` method on the bot instance, it automatically recognize if use the `Polling` method to retrieve updates,
+> or `Webhook`, based on whether the current instance is running in a cli process, or is serving a web request.
+
+> **Danger**: Remember to add your route to the `routes/api.php` file, or make sure that the route is not protected by any authentication middleware or CSRF protection.
+
+### Set Webhook
+
+To set the bot webhook, you can use the `nutgram:hook:set` command:
+
+```bash
+php artisan nutgram:hook:set https://your-domain.com/api/webhook
+```
+
+### Safe Mode
+
+The safe mode is enabled by default via the `safe_mode` option in the `config/nutgram.php` file.
+
+When enabled, the webhook mode will validate the incoming update using a secret token.
+
+> **Caution**: Make sure to set the bot webhook via the `nutgram:hook:set` command otherwise the safe mode will reject all incoming updates.
+
+## Facade support
+
+Nutgram provides a Facade to access the bot instance anywhere in your application.
+
+You can use it like this:
+
+```php
+use Nutgram\Laravel\Facades\Telegram;
+
+Telegram::sendMessage('Hello, world!');
+```
+
+You can use the Facade in your `telegram.php` routes file too:
+
+```php
+use Nutgram\Laravel\Facades\Telegram;
+
+Telegram::onCommand('start', function () {
+    Telegram::sendMessage('Hello, world!');
+});
+```
+
+## Middleware
+
+### ValidateWebAppData
+
+Nutgram provides a middleware to validate the data received from the [Mini App](https://core.telegram.org/bots/webapps).\
+Just add the middleware to the route you want to protect:
+
+```php
+use Nutgram\Laravel\Middleware\ValidateWebAppData;
+
+Route::middleware(ValidateWebAppData::class)->group(function () {
+    // your routes here
+});
+```
+
+> **Caution**: Remember to pass the `initData` parameter in order to validate the data,
+> see [Mini App](https://core.telegram.org/bots/webapps) for more info.
+
+> **Tip**: To get the [`WebAppData`](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Web/WebAppData.php) object
+> inside your routes, you can use the `webAppData()` helper function.
+
+## Testing
+
+Inside unit tests, you can automatically retrieve the `fake` instance with all your handlers and middleware loaded,
+simply by resolving it via DI:
+
+```php
+namespace Tests\Feature;
+
+use SergiX44\Nutgram\Nutgram;
+use Tests\TestCase;
+
+class ExampleTest extends TestCase
+{
+    /**
+     * @return void
+     */
+    public function test_bot()
+    {
+        $bot = app(Nutgram::class);
+        
+        // ...
+    }
+}
+```
+
+---
+
+# Symfony
+
+Instead of installing the base `nutgram/nutgram` base package,
+you have to install the bundle version: [nutgram/symfony-bundle](https://github.com/nutgram/symfony-bundle)
+
+```bash
+composer require nutgram/symfony-bundle
+
+# remove the base package if you have installed it:
+# composer remove nutgram/nutgram
+```
+
+If you are not using Symfony Flex, you have to register the bundle inside your `bundles.php` config file.
+
+## Configuration
+
+### Config files
+
+A Flex recipe is not available yet, but there is a console command that will create the `config/telegram.php`, where you
+should register your handlers, and `config/packages/nutgram.yaml`, the bundle config file:
+
+```bash
+php bin/console nutgram:init
+```
+
+And in your `.env` file, you should also define the `TELEGRAM_TOKEN`:
+
+```bash
+TELEGRAM_TOKEN="api-telegram-token"
+```
+
+### `services.yaml` configuration
+
+To make the most of Symfony's dependency injection, you should choose a namespace under which to place your commands,
+handlers, conversations, menus ...
+By default, we advice to put under `App\Telegram`, and configure it in this way:
+
+```yaml
+# config/services.yaml
+
+services:
+
+  # ... other configs ...
+
+  # Nutgram handlers
+  App\Telegram\:
+    public: true
+    shared: false
+    resource: '../src/Telegram'
+```
+
+Set `public` to true, so the framework is able to inject services in your handlers using the symfony container, and
+`shared` to false, otherwise it will store the conversations instances, and you will not able to proceed with the
+conversation steps.
+
+And you folder tree should be something like this, for example:
+
+```text
+src/
+├─ Telegram/
+│  ├─ Command/
+│  │  ├─ StartCommand.php
+│  │  ├─ HelpCommand.php
+│  ├─ Middleware/
+│  │  ├─ GetUser.php
+│  ├─ Conversation/
+│  ├─ Menu/
+```
+
+### Enable conversation refresh
+
+Not mandatory, but highly recommended, [explained here.](https://nutgram.dev/docs/usage/conversations.md#refreshing-deserialized-conversations)
+This allows you to inject services, such as Doctrine repositories, Twig templates, translators, and so on (which are
+not usually serializable).
+You can put the call on top of the `config/telegram.php` route file:
+
+```php
+// config/telegram.php
+
+/** @var SergiX44\Nutgram\Nutgram $bot */
+
+use SergiX44\Nutgram\Conversations\Conversation;
+
+Conversation::refreshOnDeserialize();
+
+// ...
+```
+
+## Commands
+
+The bundle automatically registers these additional commands:
+
+- `nutgram:init`
+  - Creates the initial config files
+- `nutgram:hook:info`
+  - Get current webhook status
+- `nutgram:hook:remove {--d|drop-pending-updates}`
+  - Remove the bot webhook
+- `nutgram:hook:set {url}`
+  - Set the bot webhook
+- `nutgram:register-commands`
+  - Register the bot commands,
+    see [automatically-register-bot-commands](https://nutgram.dev/docs/usage/handlers.md#automatically-register-bot-commands)
+- `nutgram:run`
+  - Start the bot in long polling mode. Useful in development mode.
+- `nutgram:logout {--d|drop-pending-updates}`
+  - Log out from the cloud Bot API server
+
+## Logging
+
+If you are using Monolog, the framework automatically binds on these two channels:
+
+```yaml
+# config/packages/monolog.yaml
+
+monolog:
+  channels:
+    - deprecation
+    - nutgram_console # logs here only when runs in background processes (console)
+    - nutgram # logs here in any other case
+
+  # if you are using polling for development, create a new stdout channel for the console
+  # to see the requests in real time
+  when@dev:
+    monolog:
+      handlers:
+        # ...
+        stdout:
+          type: stream
+          path: "php://stdout"
+          channels: [ "nutgram_console" ]
+```
+
+## Cache
+
+The framework automatically get configured by Symfony if you have installed `symfony/cache`, the only thing you have to
+do is define a cache pool for the framework:
+
+```yaml
+# config/packages/cache.yaml
+framework:
+  cache:
+
+    # ...
+
+    pools:
+      nutgram.cache:
+        adapter: cache.adapter.redis # or whatever adapter you want
+        tags: true
+
+```
+
+## Webhook updates
+
+When running inside a web context, the Webhook running mode is automatically configured and handlers automatically
+loaded.
+
+```php
+<?php
+
+namespace App\Controller;
+
+use SergiX44\Nutgram\Nutgram;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+
+class FrontController extends AbstractController
+{
+    #[Route('/hook', name: 'app_webhook')]
+    public function hook(Nutgram $bot): Response
+    {
+        $bot->run();
+        
+        return new Response();
+    }
+}
+```
+
+---
+
+# AI agents
+
+The Nutgram documentation is also published for AI coding agents, such as Claude Code, Cursor, Codex or GitHub Copilot:
+
+- **agent skills**, instructions that the agent loads when it works on a Nutgram bot;
+- **llms.txt**, and a Markdown version of every page.
+
+They are generated from these docs every time the site is published, so they always match the 5.x documentation.
+
+## Agent skills
+
+A skill is a set of instructions that the agent loads when a task matches its description. Install the Nutgram skills in
+your project with the [skills](https://github.com/vercel-labs/skills) CLI (Node.js 22 or later), which asks which skills
+to install and for which agents:
+
+```bash
+npx skills add nutgram.dev
+```
+
+| Skill             | Use                                                                                                                                        |
+| :---------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `nutgram`         | Building and changing bots: handlers, middleware, conversations, keyboards, webhooks, Laravel and Symfony. It includes the best practices. |
+| `nutgram-testing` | Writing tests with the fake bot                                                                                                            |
+| `nutgram-upgrade` | Upgrading a project from Nutgram 4.x to 5.x                                                                                                |
+
+The skills are listed at <https://nutgram.dev/.well-known/agent-skills/index.json>, following the
+[Agent Skills Discovery](https://github.com/cloudflare/agent-skills-discovery-rfc) proposal. Their sources are in the
+[`skills` folder](https://github.com/nutgram/docs/tree/master/skills) of the documentation repository.
+
+## llms.txt
+
+- <https://nutgram.dev/llms.txt> lists every page, with a link to its Markdown version.
+- <https://nutgram.dev/llms-full.txt> contains every page in a single file.
+- Every page has a Markdown version: add `.md` to its URL, for example <https://nutgram.dev/docs/usage/handlers.md>.
+
+---
+
+# Getting Updates
+
+Currently, the framework mainly supports two different methods to process updates: `Polling` and `Webhook` mode.
+
+- **Polling**: mainly useful for small bots or with not much traffic, but especially for development mode, since it
+  allows you to start developing a bot in a short time!
+- **Webhook**: Strongly recommended for bots with high traffic and more generally for production mode.
+
+To begin to process incoming updates, you must call the `->run()` method, at the end:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']); // new instance
+
+// register callbacks
+// middlewares
+// do your stuff
+
+$bot->run(); // finally, begin to process incoming updates
+```
+
+## Polling
+
+This is the **default** running mode, when the `->run()` method is called, will block the script execution and starts
+the update loop. This is meant to be used on a CLI or in a service unit.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\RunningMode\Polling;
+
+$bot = new Nutgram($_ENV['TOKEN']); // new instance
+$bot->setRunningMode(Polling::class);
+
+// ...
+
+$bot->run(); // start to listen to updates, until stopped
+```
+
+## Webhook
+
+This update mode is recommended for deploy your bot to production, but can be also used with [ngrok](https://ngrok.com) or [expose](https://beyondco.de/docs/expose/introduction) for
+development, the only difference is that it requires the webhook set manually.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\RunningMode\Webhook;
+
+$bot = new Nutgram($_ENV['TOKEN']); // new instance
+$bot->setRunningMode(Webhook::class);
+
+// ...
+
+$bot->run(); // after this, the script continues execution
+```
+
+After processing the current update, the script continues execution, **BUT** you shouldn't put long operations after the
+method anyway, as Telegram expects a response quickly.
+
+### Safe Mode
+
+Nutgram provides a safe mode for webhook, that will check if the request is coming from Telegram, and will skip the update if not.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$webhook = new Webhook('your-secret-token');
+$webhook->setSafeMode(true);
+
+$bot->setRunningMode($webhook);
+```
+
+> **Caution**: Make sure to set the same secret token when [you set the webhook](https://core.telegram.org/bots/api#setwebhook) on Telegram, otherwise the update will be skipped.
+
+> **Tip**: If you are using Laravel, you can skip this section, but take a look at the corresponding section:
+>
+> - [Laravel](https://nutgram.dev/docs/configuration/laravel.md#safe-mode)
+
+### Set url programmatically
+
+You can set the webhook url programmatically, using the `setWebhook` method:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+$bot->setWebhook('your-webhook-url');
+```
+
+## Customization
+
+You can create your own running mode, if these do not satisfy you, in fact, you will just create a class that extends
+the [`RunningMode`](https://github.com/nutgram/nutgram/blob/master/src/RunningMode/RunningMode.php) interface.
+
+## Retrieving updates manually
+
+You can also use the low level telegram methods, and take over the whole update management, like in the example:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Common\Update;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Retrieve te list of pending updates...
+$updates = $bot->getUpdates();
+
+/** @var Update $update */
+foreach ($updates as $update) {
+    // do stuff with your updates
+}
+```
+
+---
+
+# Sending Requests
+
+The framework creates a 1:1 mapping of the methods Telegram provides that are directly accessible from the main
+instance. The parameters of these methods are organized to prioritize mandatory parameters, followed by optional ones.
+If the `$clientOpt` parameter is included, it will consistently be positioned at the end.
+We recommend the use of named parameters, which allow the developer to explicitly specify the values for each parameter,
+making the code easier to read and maintain.
+
+For example:
+
+```php
+
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Send a message to a specific user
+$message = $bot->sendMessage(
+    text: 'Hi!',
+    chat_id: 123456789
+);
+
+// Send a message to a channel
+$message = $bot->sendMessage(
+    text: 'Hi channel!',
+    chat_id: '@mychannel'
+);
+```
+
+## Uploading media
+
+For any method that require an [`InputFile`](https://core.telegram.org/bots/api#inputfile), you can pass a resource file
+descriptor to the right method, and the framework will take care of how uploading it, like in the following example.
+
+### Via URL
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot->sendPhoto(
+    photo: 'https://example.com/image.png',
+    chat_id: 123456789
+);
+```
+
+### Via InputFile (file path)
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot->sendPhoto(
+    photo: InputFile::make('image.png'),
+    chat_id: 123456789
+);
+```
+
+### Via InputFile (file resource)
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot->sendVideo(
+    video: InputFile::make(fopen('funnyvideo.mp4', 'r+')),
+    chat_id: 123456789
+);
+```
+
+### Via InputFile (string content)
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot->sendDocument(
+    document: InputFile::makeFromString('This is a document', 'mydocument.txt'),
+    chat_id: 123456789
+);
+```
+
+### Via `file_id`
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot->sendSticker(
+    sticker: $bot->message()->sticker->file_id,
+    chat_id: 123456789
+);
+```
+
+## Downloading media
+
+As opposed to uploading, there are some additional methods available that allow you to download files:
+
+### Via `downloadFile` method
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Media\File;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onSticker(function (Nutgram $bot) {
+    // get the file_id
+    $fileId = $bot->message()->sticker->file_id;
+    
+    // get the File
+    $file = $bot->getFile($fileId);
+    
+    // download the file
+    $bot->downloadFile($file, 'file.ext');
+});
+```
+
+### Via `save` method
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Media\File;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onSticker(function (Nutgram $bot) {
+    // get the file_id
+    $fileId = $bot->message()->sticker->file_id;
+    
+    // get the File and download it
+    $bot->getFile($fileId)->save('file.ext');
+});
+```
+
+## Progress Handling
+
+The `withProgress()` method allows you to monitor upload and download progress through a callback that receives a `Progress` object.
+The callback provides access to the current transferred bytes, total bytes, completion percentage, and transfer type (ProgressType::Download or ProgressType::Upload).
+
+### Get upload progress
+
+You can get the upload progress of the file by calling the `withProgress` method before your upload method.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$message = $bot
+    ->withProgress(function (Progress $progress) {
+        echo sprintf("Uploading video: %s%% - Uploded: %s bytes of %s bytes\n",
+            $progress->currentBytes;
+            $progress->totalBytes;
+            $progress->percentage();
+            $progress->type; // ProgressType::Upload
+        );
+    })
+    ->sendVideo(
+        video: InputFile::make('video.mp4'),
+        chat_id: 123456789
+    );
+```
+
+### Get download progress
+
+You can get the download progress of the file by calling the `withProgress` method before your download method.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Media\File;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onSticker(function (Nutgram $bot) {
+    // get the file_id
+    $fileId = $bot->message()->sticker->file_id;
+    
+    // get the File
+    $file = $bot->getFile($fileId);
+    
+    // download the file
+    $bot
+      ->withProgress(function (Progress $progress) {
+          echo sprintf("Downloading file: %s%% - Downloaded: %s bytes of %s bytes\n",
+                $progress->currentBytes;
+                $progress->totalBytes;
+                $progress->percentage();
+                $progress->type; // ProgressType::Download
+          );
+      })
+      ->downloadFile($file, 'file.ext');
+});
+```
+
+### Trigger strategy
+
+> **Caution**: By default, the `withProgress()` callback is invoked **for every byte transferred**, which can result in a large number of calls.
+> If you're reporting progress through Telegram messages, use an appropriate **Trigger Strategy** (see below) to throttle updates,
+> avoid spamming users, and prevent hitting **Telegram API rate limits**.
+
+The `withProgress()` method accepts an optional second parameter to control **when the progress callback is invoked**, helping reduce unnecessary updates and avoid API rate limits.
+
+If no trigger strategy is specified, it defaults to **`new EveryByte(1)`**, meaning the callback is invoked for every byte transferred.
+
+Four built-in trigger strategies are available:
+
+| Trigger            | Description                                 |
+| ------------------ | ------------------------------------------- |
+| `EveryByte`        | Every N bytes transferred (default: 1 byte) |
+| `EveryPercent`     | Every N percentage points (default: 1%)     |
+| `EverySecond`      | Every N seconds (default: 1 second)         |
+| `EveryMillisecond` | Every N milliseconds (default: 100 ms)      |
+
+**Example:**
+
+```php
+use SergiX44\Nutgram\Support\Progress\Progress;
+use SergiX44\Nutgram\Support\Progress\Triggers\EverySecond;
+
+->withProgress(function (Progress $progress) {
+    // Handle progress
+}, new EverySecond(2));
+```
+
+In this example, the callback is invoked at most once every **2 seconds**.
+
+**Recommendation:** If you're reporting progress through Telegram messages, using `new EverySecond(2)` is recommended to reduce the risk of hitting **Telegram API rate limits**. This is not necessary if you're only tracking progress locally.
+
+You can also implement the `Trigger` interface to define a custom strategy.
+
+See [PR #1004](https://github.com/nutgram/nutgram/pull/1004) for more details.
+
+## Formatting options
+
+To format your text messages, you can use the `parse_mode` parameter.
+Just pass the valid string provided by the Telegram API to the method.
+
+Nutgram provides the ParseMode enum to help you with this:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+use SergiX44\Nutgram\Telegram\Types\Message\Message;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Send a message formatting in markdown
+$message = $bot->sendMessage(
+    text: '*Hi!*',
+    chat_id: 123456789,
+    parse_mode: ParseMode::MARKDOWN,
+);
+
+// Send a message formatting in html
+$message = $bot->sendMessage(
+    text: '<i>Hi!</i>',
+    chat_id: 123456789,
+    parse_mode: ParseMode::HTML,
+);
+```
+
+## Available methods
+
+See the [Telegram Bot API](https://core.telegram.org/bots/api#available-methods) for the available native methods.
+
+## Chunked methods
+
+Nutgram helps manage character limits by splitting messages into smaller ones,
+making it easier to stay within the limits set by platforms or media.
+Chunking methods allow users to transmit longer messages without exceeding the maximum character limits.
+
+Available chunked methods:
+
+- sendChunkedMessage
+- sendChunkedPhoto
+- sendChunkedAudio
+- sendChunkedDocument
+- sendChunkedVideo
+- sendChunkedAnimation
+- sendChunkedVoice
+
+## Reply directly to incoming updates
+
+Nutgram allows you to reply directly to incoming updates, without sending a new request to the Telegram API.
+This feature will use the second method of
+[replying to a request](https://core.telegram.org/bots/faq#how-can-i-make-requests-in-response-to-updates),
+which is to reply directly and give the method as JSON payload in the reply.
+
+### Warnings
+
+- You'll need **PHP-FPM** to use this feature.
+- This feature, if enabled, will be automatically used only **once per update**.
+- You'll get `null` if you try to use the return type on a method that has been used with this feature.
+- You'll **not get an exception** if you try to enable this feature on a method that has already been used with this feature
+  because the method may be called multiple times in the same update depending on the events that are triggered.
+- This feature will be **not used** in multipart requests.
+
+### Flow
+
+```mermaid
+flowchart LR
+
+  F{"asResponse()\nenabled?"}
+  RD[Send another request]
+  E{PHP-FPM\nenv?}
+  RF[Reply directly]
+  RS{Direct response\nalready sent?}
+
+  F --> |No| RD
+  F --> |Yes| RS
+  RS --> |Yes| RD
+  RS --> |No| E
+  E --> |No| RD
+  E --> |Yes| RF
+```
+
+### Usage
+
+```php
+$bot = new Nutgram('token');
+
+$bot->onCommand('start', function(Nutgram $bot){
+    $bot->asResponse()->sendMessage('hello'); // This will reply directly and give the method as JSON payload in the reply
+    
+    $bot->sendMessage('world'); // This will reply sending a request to the Telegram API
+});
+
+$bot->run();
+```
+
+---
+
+# Handlers
+
+## Concept
+
+The framework provides to you a nice API event-like to handling incoming updates:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage('You sent a message!');
+});
+
+$bot->run();
+```
+
+Every `->on*` handler is called based on the update type defined
+in [Telegram's update object](https://core.telegram.org/bots/api#update), there are also some specific handlers, which
+may respond based on specific patterns or types of messages.
+
+As you can also see from the example above, some required parameters (like the `chat_id`) can be **omitted**, while the
+bot is in the context of managing an update, so those fields **are automatically extracted from the current update**.
+
+Of course, **you can override them at any time**, simply by specifying them in the method call.
+
+## Available Handlers
+
+Here a full list of all the handler that listens to specific type of updates:
+
+### Update Handlers
+
+- `onUpdate($callable)` (generic): Handles any incoming update.
+- `onMessage($callable)` (generic): Handles any incoming message.
+- `onMessageType(string $type, $callable)` (specific): Handles messages defined by type.
+- `onEditedMessage($callable)` (generic): Handles any incoming edited message.
+- `onChannelPost($callable)` (generic): Handles any message posted in a channel where the bot is administrator.
+- `onEditedChannelPost($callable)` (generic): Handles any message edited in a channel where the bot is administrator.
+- `onBusinessConnection($callable)` (generic): Handles any incoming business connection.
+- `onEditedBusinessMessage($callable)` (generic): Handles any incoming edited business message.
+- `onDeletedBusinessMessages($callable)` (generic): Handles any incoming deleted business messages.
+- `onMessageReaction($callable)` (generic): Handles any incoming message reaction.
+- `onMessageReactionCount($callable)` (generic): Handles any incoming message reaction count.
+- `onInlineQuery($callable)` (generic): Handles any incoming inline query.
+- `onInlineQueryText(string $pattern, $callable)` (specific): Handles any incoming inline query with a specific pattern, similar to `onText`.
+- `onChosenInlineResult($callable)` (generic): Handles any incoming chosen inline result.
+- `onChosenInlineResultQuery($callable)` (specific): Handles any incoming chosen inline result with a specific pattern, similar to `onText`.
+- `onCallbackQuery($callable)` (generic): Handles any incoming callback query.
+- `onCallbackQueryData(string $pattern, $callable)` (specific): Handles callback query with a specific pattern, similar to `onText`.
+- `onShippingQuery($callable)` (generic): Handles any incoming shipping query.
+- `onPreCheckoutQuery($callable)` (generic): Handles any incoming pre checkout query.
+- `onPreCheckoutQueryPayload(string $pattern, $callable)` (specific): Handles any incoming pre checkout query with a specific payload pattern.
+- `onPaidMediaPurchased($callable)` (generic): Handles any incoming paid media purchased.
+- `onPaidMediaPurchasedPayload(string $pattern, $callable)` (specific): Handles any incoming paid media purchased with a specific payload pattern.
+- `onUpdatePoll($callable)` (generic): Handles any incoming poll.
+- `onPollAnswer($callable)` (generic): Handles any incoming poll answer.
+- `onMyChatMember($callable)` (generic): Handles any chat member when updated.
+- `onChatMember($callable)` (generic): Handles any chat member in other chats when updated.
+- `onChatJoinRequest($callable)` (generic): Handles any chat join request.
+- `onChatJoinRequestQuery(string $pattern, $callable)` (specific): Handles any chat join request with a specific query pattern.
+- `onChatBoost($callable)` (generic): Handles any chat boost.
+- `onRemovedChatBoost($callable)` (generic): Handles any removed chat boost.
+- `onManagedBotUpdated($callable)` (generic): Handles any managed bot update.
+- `onGuestMessage($callable)` (generic): Handles any guest message.
+- `onBotSubscriptionUpdated($callable)` (generic): Handles any bot subscription update.
+- `onBotSubscriptionUpdatedPayload(string $pattern, $callable)` (specific): Handles any bot subscription update with a specific payload pattern.
+
+### Message Handlers
+
+- `onText(string $pattern, $callable, UpdateType $target = UpdateType::MESSAGE)` (specific): Handles text messages that match the given pattern (regex or parameters).
+- `onCommand(string $command, $callable, UpdateType $target = UpdateType::MESSAGE)` (specific): Handles text messages that begin with `/`.\
+  Automatically parses commands like `cmd@botname`.
+- `onRichMessage($callback)` (generic): Handles any rich message.
+- `onAnimation($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles animation messages
+- `onAudio($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles audio messages.
+- `onDocument($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles document messages.
+- `onPhoto($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles photo messages.
+- `onSticker($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles sticker messages.
+- `onVideo($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video messages.
+- `onVideoNote($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video\_note messages.
+- `onVoice($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles voice messages.
+- `onContact($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles contact messages.
+- `onDice($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles dice messages.
+- `onGame($callable)` (generic): Handles game messages.
+- `onMessagePoll($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles poll messages.
+- `onVenue($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles venue messages.
+- `onLocation($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles location messages.
+- `onStory($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles story messages.
+- `onNewChatMembers($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles new\_chat\_members messages.
+- `onLeftChatMember($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles left\_chat\_member messages.
+- `onChatOwnerLeft($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles chat\_owner\_left messages.
+- `onChatOwnerChanged($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles chat\_owner\_changed messages.
+- `onNewChatTitle($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles new\_chat\_title messages.
+- `onNewChatPhoto($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles new\_chat\_photo messages.
+- `onDeleteChatPhoto($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles delete\_chat\_photo messages.
+- `onGroupChatCreated($callable)` (generic): Handles group\_chat\_created messages.
+- `onSupergroupChatCreated($callable)` (generic): Handles supergroup\_chat\_created messages.
+- `onChannelChatCreated($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles channel\_chat\_created messages.
+- `onMessageAutoDeleteTimerChanged($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles message\_auto\_delete\_timer\_changed messages.
+- `onMigrateToChatId($callable)` (generic): Handles migrate\_to\_chat\_id messages.
+- `onMigrateFromChatId($callable)` (generic): Handles migrate\_from\_chat\_id messages.
+- `onPinnedMessage($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles pinned\_message messages.
+- `onInvoice($callable)` (generic): Handles invoice messages.
+- `onSuccessfulPayment($callable)` (generic): Handles successful\_payment messages.
+- `onSuccessfulPaymentPayload(string $pattern, $callable)` (specific): Handles successful\_payment messages with a specific payload pattern.
+- `onRefundedPayment($callable)` (generic): Handles refunded\_payment messages.
+- `onRefundedPaymentPayload(string $pattern, $callable)` (specific): Handles refunded\_payment messages with a specific payload pattern.
+- `onUsersShared($callable)` (generic): Handles any users shared.
+- `onChatShared($callable)` (generic): Handles any chat shared.
+- `onConnectedWebsite($callable)` (generic): Handles connected\_website messages.
+- `onPassportData($callable)` (generic): Handles any incoming passport data messages.
+- `onProximityAlertTriggered($callable)` (generic): Handles proximity\_alert\_triggered messages.
+- `onBoostAdded($callable)` (generic): Handles boost\_added messages.
+- `onDirectMessagePriceChanged($callable)` (generic): Handles direct\_message\_price\_changed messages.
+- `onChecklist($callable)` (generic): Handles checklist messages.
+- `onChecklistTasksDone($callable)` (generic): Handles checklist\_tasks\_done messages.
+- `onChecklistTasksAdded($callable)` (generic): Handles checklist\_tasks\_added messages.
+- `onForumTopicCreated($callable)` (generic): Handles any forum topic created.
+- `onForumTopicEdited($callable)` (generic): Handles any forum topic edited.
+- `onForumTopicClosed($callable)` (generic): Handles any forum topic closed.
+- `onForumTopicReopened($callable)` (generic): Handles any forum topic reopened.
+- `onGiveawayCreated($callable)` (generic): Handles giveaway created messages.
+- `onGiveaway($callable)` (generic): Handles any giveaway.
+- `onGiveawayWinners($callable)` (generic): Handles giveaway winners messages.
+- `onGiveawayCompleted($callable)` (generic): Handles giveaway completed messages.
+- `onVideoChatScheduled($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video\_chat\_scheduled messages.
+- `onVideoChatStarted($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video\_chat\_started messages.
+- `onVideoChatEnded($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video\_chat\_ended messages.
+- `onVideoChatParticipantsInvited($callable, UpdateType $target = UpdateType::MESSAGE)` (generic): Handles video\_chat\_participants\_invited messages.
+- `onWebAppData($callable)` (generic): Handles web\_app\_data messages.
+- `onManagedBotCreated($callable)` (generic): Handles managed\_bot\_created messages.
+- `onPollOptionAdded($callable)` (generic): Handles poll\_option\_added messages.
+- `onPollOptionDeleted($callable)` (generic): Handles poll\_option\_deleted messages.
+- `onCommunityChatAdded($callable)` (generic): Handles community\_chat\_added messages.
+- `onCommunityChatRemoved($callable)` (generic): Handles community\_chat\_removed messages.
+
+### Special Handlers
+
+- `fallback($callable)` (special): This handler if defined will be called if no handler, specific or generic, has been found for the current update.
+- `fallbackOn(string $type, $callable)` (special): This handler has the same behavior as the previous one, but allows you to put a filter on the type of updates it can handle.
+- `onException($callable)` (special): This handler will be called whenever the handling of an update throws an exception, if undefined the exception will not be caught.\
+  Check the next paragraph for more details.
+- `onApiError($callable)` (special): This handler will be called every time a call to Telegram's api fails, if undefined the exception will not be caught.\
+  Check the next paragraph for more details.
+- `beforeApiRequest($callable)` (special): This handler will be called before every call to Telegram's api, if undefined the call will be made without any modification.\
+  Check the next paragraph for more details.
+- `afterApiRequest($callable)` (special): This handler will be called after every call to Telegram's api, if undefined the call will be made without any modification.\
+  Check the next paragraph for more details.
+
+## Specific & Special Handlers
+
+### `onCommand`
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Called when a message contains the command "/start someParameter"
+$bot->onCommand('start {parameter}', function (Nutgram $bot, $parameter) {
+    $bot->sendMessage("The parameter is {$parameter}");
+});
+
+// Called on command "/help"
+$bot->onCommand('help', function (Nutgram $bot) {
+    $bot->sendMessage('Help me!');
+});
+
+$bot->run();
+```
+
+### `onText`
+
+For text messages, is possible also put parameters to match a regex, or to match part of text:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// ex. called when a message contains "My name is Mario"
+$bot->onText('My name is {name}', function (Nutgram $bot, $name) {
+    $bot->sendMessage("Hi {$name}");
+});
+
+// ex. called when a message contains "I want 6 pizzas"
+$bot->onText('I want ([0-9]+) pizzas', function (Nutgram $bot, $n) {
+    $bot->sendMessage("You will get {$n} pizzas!");
+});
+
+$bot->run();
+```
+
+### `onMessageType`
+
+It's like the `onMessage` handler, but you can specify to which type of message you should handle:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\MessageType;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Called only when you send a photo
+$bot->onMessageType(MessageType::PHOTO, function (Nutgram $bot) {
+    $photos = $bot->message()->photo;
+    $bot->sendMessage('Nice pic!');
+});
+
+// Called only when you send an audio file
+$bot->onMessageType(MessageType::AUDIO, function (Nutgram $bot) {
+    $audio = $bot->message()->audio;
+    $bot->sendMessage('I love this song!');
+});
+
+$bot->run();
+```
+
+You can see all the constants, in
+the [MessageType::class](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Properties/MessageType.php).
+
+### `onCallbackQueryData`
+
+It's like the `onText` handler, but you can specify to which `data` contained in CallbackQuery to handle:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: 'Choose an option:',
+        reply_markup: new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('One', callback_data: 'one'),
+            new InlineKeyboardButton('Two', callback_data: 'two'),
+            new InlineKeyboardButton('Cancel', callback_data: 'cancel'),
+        )
+    );
+});
+
+$bot->onCallbackQueryData('one|two', function (Nutgram $bot) {
+    $bot->sendMessage('Nice!');
+    $bot->answerCallbackQuery();
+});
+
+$bot->onCallbackQueryData('cancel', function (Nutgram $bot) {
+    $bot->sendMessage('Canceled!');
+    $bot->answerCallbackQuery();
+});
+
+$bot->run();
+```
+
+The same thing also applies for custom parameters:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: 'Choose an option:',
+        reply_markup: new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('One', callback_data: 'number 1'),
+            new InlineKeyboardButton('Two', callback_data: 'number 2'),
+            new InlineKeyboardButton('Cancel', callback_data: 'cancel'),
+        )
+    );
+});
+
+$bot->onCallbackQueryData('number {param}', function (Nutgram $bot, $param) {
+    $bot->sendMessage($param); // 1 or 2
+    $bot->answerCallbackQuery();
+});
+
+$bot->onCallbackQueryData('cancel', function (Nutgram $bot) {
+    $bot->sendMessage('Canceled!');
+    $bot->answerCallbackQuery();
+});
+
+$bot->run();
+```
+
+### `fallback`
+
+This handler, if defined, will be called every time an `Update` will not match any other defined handler:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// But the user send something else than /start
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage('Started!');
+});
+
+$bot->fallback(function (Nutgram $bot) {
+    $bot->sendMessage('Sorry, I don\'t understand.');
+});
+
+$bot->run();
+```
+
+### `fallbackOn`
+
+This has the same behaviour of the `fallback`, but allow you to define handlers based on the `Update` type:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\UpdateType;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// define some handlers ...
+
+// Called only for unmatched callback queries
+$bot->fallbackOn(UpdateType::CALLBACK_QUERY, function (Nutgram $bot) {
+    $bot->answerCallbackQuery();
+    $bot->editMessageReplyMarkup([/* ... */]);
+});
+
+// Called only for unmatched messages
+$bot->fallbackOn(UpdateType::MESSAGE, function (Nutgram $bot) {
+    $bot->sendMessage('Sorry, I don\'t understand.');
+});
+
+$bot->run();
+```
+
+You can see all the constants, in
+the [UpdateType::class](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Properties/UpdateType.php).
+
+### `onException`
+
+This handler, if defined, will be called if something on your other handlers goes wrong, passing the `$exception` as
+second argument:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// define some handlers ...
+
+// and exception is thrown...
+$bot->onMessage(function (Nutgram $bot) {
+    // do stuff
+    throw new Exception('Oh no!');
+});
+
+// ... and passed to the exception handler
+$bot->onException(function (Nutgram $bot, \Throwable $exception) {
+    echo $exception->getMessage(); // Oh no!
+    $bot->sendMessage('Whoops!');
+});
+
+$bot->run();
+```
+
+> **Tip**: For a more specific exception handling, you can visit the [Handling Exceptions](https://nutgram.dev/docs/usage/exceptions.md#onexception-handler-explicit) section.
+
+### `onApiError`
+
+The same concept of the `onException`, but for outgoing requests:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Exceptions\TelegramException;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: 'Invalid call!',
+        chat_id: null,
+    );
+});
+
+$bot->onApiError(function (Nutgram $bot, TelegramException $exception) {
+    echo $exception->getMessage(); // Bad Request: chat not found
+    echo $exception->getCode(); // 400
+});
+
+$bot->run();
+```
+
+> **Tip**: For a more specific error handling, you can visit the [Handling Exceptions](https://nutgram.dev/docs/usage/exceptions.md#telegram-api-exceptions) section.
+
+### `beforeApiRequest`
+
+This handler, if defined, will be called before every outgoing request, passing the `$request` as second argument:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->beforeApiRequest(function (Nutgram $bot, array $request, string $endpoint) {
+    // modify the outgoing request changing the text of the message if the endpoint is sendMessage
+    if($endpoint === 'sendMessage'){
+        $request['json']['text'] = 'Modified!';
+    }
+
+    return $request;
+});
+
+$bot->run();
+```
+
+### `afterApiRequest`
+
+This handler, if defined, will be called after every outgoing request, passing the `$response` as second argument:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->afterApiRequest(function (Nutgram $bot, object $response) {
+    // print a value from the response
+    echo $response->result->text;
+
+    // modify the response
+    $response->result->text = 'Modified!';
+
+    return $response;
+});
+
+$bot->run();
+```
+
+## Handlers Pattern
+
+Nutgram offers a powerful way to handle commands and specific handlers using a pattern system based on regex.\
+You can use regex to match specific parts of the text, and you can also use named parameters to extract values from the text.
+
+```php
+// called on command "/start"
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage('This is the start command!');
+});
+
+// called on command "/hello Mario" (named parameter)
+$bot->onCommand('hello {name}', function (Nutgram $bot, string $name) {
+    $bot->sendMessage("Hi, {$name}!");
+});
+
+// called on text "I want 6 portions of cake" (regex)
+$bot->onText('I want ([0-9]+) portions of (pizza|cake)', function (Nutgram $bot, string $amount, string $dish) {
+    $bot->sendMessage("You will get {$amount} portions of {$dish}!");
+});
+```
+
+### Case insensitive
+
+By default, the pattern is **case sensitive**, but you can make it case insensitive by calling the `insensitive()` method on the handler:
+
+```php
+// called only on text "hello"
+$bot->onText('hello', function (Nutgram $bot) {)
+    $bot->sendMessage('Hello!');
+});
+
+// called on text "Hello", "HELLO", "hElLo" and so on
+$bot->onText('hello', function (Nutgram $bot) {)
+    $bot->sendMessage('Hello!');
+})->insensitive();
+```
+
+You can also use the `insensitive()` method in group method:
+
+```php
+$bot->group(function () use (Nutgram $bot) {
+    $bot->onText('hello', function (Nutgram $bot) {)
+        $bot->sendMessage('Hello!');
+    });
+    $bot->onText('hi', function (Nutgram $bot) {)
+        $bot->sendMessage('Hi!');
+    });
+})->insensitive();
+```
+
+### Named parameters constraints
+
+You may constrain the format of your named parameters using the `where` method on a handler.
+The `where` method accepts the name of the parameter and a regular expression defining how the parameter should be constrained:
+
+```php
+$bot->onCommand('hello {name}', HelloCommand::class)
+    ->where('name', '[A-Za-z]+');
+
+$bot->onCommand('hello {name} {age}', HelloCommand::class)
+    ->where(['name' => '[A-Za-z]+', 'age' => '[0-9]+']);
+```
+
+> **Info**: By default, parameters are constrained by the default regular expression `.*`.
+
+Here is the list of the other available constraints:
+
+- `whereIn(string $parameter, array $values)`\
+  The parameter must be contained in the given array.
+
+```php
+$bot->onCommand('confirm {answer}', ConfirmCommand::class)
+    ->whereIn('answer', ['y','n']);
+```
+
+- `whereAlpha(string $parameter)`\
+  The parameter must be entirely alphabetic characters.
+
+```php
+$bot->onCommand('hello {name}', HelloCommand::class)
+    ->whereAlpha('name');
+```
+
+- `whereNumber(string $parameter)`\
+  The parameter must be entirely numeric characters.
+
+```php
+$bot->onCommand('age {age}', AgeCommand::class)
+    ->whereNumber('age');
+```
+
+- `whereAlphaNumeric(string $parameter)`\
+  The parameter must be entirely alpha-numeric characters.
+
+```php
+$bot->onCommand('hello {name}', HelloCommand::class)
+    ->whereAlphaNumeric('name');
+```
+
+You can also use the `where` methods in group method:
+
+```php
+$bot->group(function () use (Nutgram $bot) {
+    $bot->onCommand('create {name}', CreateCommand::class);
+    $bot->onCommand('delete {name}', DeleteCommand::class);
+})->whereAlpha('name');
+```
+
+### Custom parameters binding
+
+You can also bind custom parameters to the handler using the `bindParameter` method:
+
+```php
+$bot = new Nutgram($_ENV['TOKEN']);
+$bot->bindParameter('hex', function(Container $container, string $value){
+    return Color::fromHex($value);
+});
+
+$bot->onCommand('color {hex}', function(Nutgram $bot, Color $color){
+    $bot->sendMessage("The color is {$color->name}");
+});
+```
+
+## Handlers Priority
+
+> **Caution**: If you declare ![](https://img.shields.io/badge/-SPECIFIC-blue) handlers,
+> they will block the execution of ![](https://img.shields.io/badge/-GENERIC-brightgreen) handlers.\
+> **Please keep this in mind when using Nutgram.**
+
+Some examples to clarify this:
+
+**Text**
+
+```php
+// Input text: something
+
+// Specific handler: ✅ it will be executed!
+$bot->onText('something', SomethingHandler::class);
+
+// Generic handler: ❌ it will not be executed!
+$bot->onMessageType(MessageType::TEXT, MessageTypeTextHandler::class);
+
+// Generic handler: ❌ it will not be executed!
+$bot->onMessage(MessageHandler::class);
+```
+
+**SuccessfulPayment**
+
+```php
+// Input payload: donation
+
+// Specific handler: ✅ it will be executed!
+$bot->onSuccessfulPaymentPayload('donation', DonationHandler::class);
+
+// Generic handler: ❌ it will not be executed!
+$bot->onSuccessfulPayment(SuccessfulPaymentHandler::class);
+```
+
+**CallbackQuery**
+
+```php
+// Input payload: mydata
+
+// Specific handler: ✅ it will be executed!
+$bot->onCallbackQueryData('mydata', MyDataHandler::class);
+
+// Generic handler: ❌ it will not be executed!
+$bot->onCallbackQuery(CallbackQueryHandler::class);
+```
+
+**PreCheckoutQuery**
+
+```php
+// Input payload: mydata
+
+// Specific handler: ✅ it will be executed!
+$bot->onPreCheckoutQueryPayload('mydata', MyDataHandler::class);
+
+// Generic handler: ❌ it will not be executed!
+$bot->onPreCheckoutQuery(PreCheckoutQueryHandler::class);
+```
+
+## Disable handler registration
+
+You can disable the registration of a specific handler, using the `unless` method:
+
+```php
+$donationEnabled = false;
+
+$bot->onCommand('donate', DonateConversation::class)->unless($donationEnabled);
+$bot->onCommand('start donate', DonateConversation::class)->unless($donationEnabled);
+$bot->onPreCheckoutQuery(PreCheckoutQueryHandler::class)->unless($donationEnabled);
+$bot->onSuccessfulPayment(SuccessfulPaymentHandler::class)->unless($donationEnabled);
+
+// or
+
+$bot->group(function(){
+    $bot->onCommand('donate', DonateConversation::class);
+    $bot->onCommand('start donate', DonateConversation::class);
+    $bot->onPreCheckoutQuery(PreCheckoutQueryHandler::class);
+    $bot->onSuccessfulPayment(SuccessfulPaymentHandler::class);
+})->unless($donationEnabled);
+```
+
+> **Caution**: The `unless` method will be executed only when the handler is registered, not when it is executed.\
+> If you need to stop the execution of a handler at runtime, you can use a [Middleware](https://nutgram.dev/docs/usage/middleware.md).
+
+## Automatically register bot commands
+
+The framework can also automatically set the bot commands for you, if you configure the **description** on it:
+
+**Inline**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// Called on command "/start"
+// It's possible to set a description for each command
+// this WILL be automatically registered
+$bot->onCommand('start', function (Nutgram $bot) {
+    return $bot->sendMessage('Hello, world!');
+})->description('The start command!');
+
+// Called on command "/secret"
+// this WILL NOT be automatically registered
+$bot->onCommand('secret', function (Nutgram $bot) {
+    return $bot->sendMessage('Shhh');
+});
+```
+
+**OOP + Interface**
+
+```php
+// 1. create a command class like "StartCommand.php":
+
+namespace App\Telegram\Commands;
+
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command
+{
+    public function description(): string|array
+    {
+        return 'A lovely start command';
+    }
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+
+$bot->onCommand('start', StartCommand::class);
+```
+
+If you want to "hide" a command, simply don't implement the `Command` interface
+and don't call the `description` method after the `onCommand` method.
+
+### Language code support
+
+Nutgram also supports the ability to set the language code for each command.
+
+To set a command for a specific language, you can use the `description` method with an array of
+two-letter ISO 639-1 language code as keys
+and the description as value.
+
+You can specify `*` as a wildcard for all languages not explicitly set.
+
+#### No language code
+
+Commands will be applied to all users from the given scope, for whose language there are no dedicated commands.
+
+**Inline**
+
+```php
+$bot->onCommand('start', StartCommand::class)->description('The start command!');
+//or
+$bot->onCommand('start', StartCommand::class)->description(['*' => 'The start command!']);
+```
+
+**OOP + Interface**
+
+```php
+// 1. create a command class like "StartCommand.php":
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command
+{
+    public function description(): string|array
+    {
+        return 'The start command!';
+    }
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+$bot->onCommand('start', StartCommand::class);
+```
+
+#### Specific language code
+
+**Inline**
+
+```php
+$bot->onCommand('start', StartCommand::class)->description([
+    'it' => 'Il comando start!', // Italian
+    'es' => 'El comando start!', // Spanish
+    '*' => 'The start command!', // All other languages
+]);
+```
+
+**OOP + Interface**
+
+```php
+// 1. create a command class like "StartCommand.php":
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command
+{
+    public function description(): string|array
+    {
+        return [
+            'it' => 'Il comando start!', // Italian
+            'es' => 'El comando start!', // Spanish
+            '*' => 'The start command!', // All other languages
+        ];
+    }
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+$bot->onCommand('start', StartCommand::class);
+```
+
+### Ephemeral support
+
+You can mark your commands as [ephemeral](https://core.telegram.org/bots/api#ephemeral-messages-and-commands).
+
+**onCommand Handler**
+
+```php
+$bot->onCommand('start', StartCommand::class)
+    ->description('The start command')
+    ->ephemeral();
+```
+
+**OOP + Interfaces**
+
+```php
+// 1. create a command class like "StartCommand.php":
+class StartCommand implements Command, Ephemeral
+{
+    public function description(): string|array
+    {
+        return 'Start command';
+    }
+
+    public function ephemeral(): bool
+    {
+        return true;
+    }
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+$bot->registerCommand(StartCommand::class);
+```
+
+### Scope support
+
+[Command Scopes](https://core.telegram.org/bots/features#command-scopes) allows for more granular control over which users or groups can see specific commands in the bot.
+
+#### How to set a scope
+
+**Inline**
+
+Just use the `scope` method:
+
+```php
+//single scope
+$bot
+    ->onCommand('start',  StartCommand::class)
+    ->description('Start command')
+    ->scope(new BotCommandScopeAllPrivateChats);
+
+// multiple scope (multiple calls)
+$bot
+    ->onCommand('start',  StartCommand::class)
+    ->description('Start command')
+    ->scope(new BotCommandScopeAllPrivateChats)
+    ->scope(new BotCommandScopeAllGroupChats);
+
+// multiple scope (as array)
+$bot
+    ->onCommand('start',  StartCommand::class)
+    ->description('Start command')
+    ->scope([
+        new BotCommandScopeAllPrivateChats,
+        new BotCommandScopeAllGroupChats,
+    ]);
+```
+
+**OOP + Interfaces**
+
+To use command scopes you need to implement the `WithScope` interface.
+
+```php
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Handlers\Type\Command\WithScopes;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command, WithScope
+{
+    public function description(): string|array
+    {
+        return 'Start command';
+    }
+
+    public function scopes(): array
+    {
+        return [
+            new BotCommandScopeAllPrivateChats,
+        ];
+    }
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+```
+
+#### Available scopes
+
+- `new BotCommandScopeDefault();`
+- `new BotCommandScopeAllChatAdministrators();`
+- `new BotCommandScopeAllGroupChats();`
+- `new BotCommandScopeAllPrivateChats();`
+- `new BotCommandScopeChat(chat_id: 123);`
+- `new BotCommandScopeChatAdministrators(chat_id: 123);`
+- `new BotCommandScopeChatMember(chat_id: 123, user_id: 987);`
+
+For a description of each scope, please refer to the [official documentation](https://core.telegram.org/bots/api#botcommandscope) page.
+
+### Registering commands
+
+To register the commands, you can use the `registerMyCommands` method, which will automatically call the `setMyCommands` method:
+
+```php
+$bot->registerMyCommands();
+```
+
+And the result will be:
+
+![commands](https://i.imgur.com/65ofrw7.png)
+
+> **Caution**: Please do not use the `registerMyCommands` method in the same file where you register your bot handlers when using the [**Webhook**](https://nutgram.dev/docs/usage/getting_updates.md#webhook) running mode,
+> because the bot will register your commands on every webhook call, causing a lot of useless requests. Just call the method manually or after a deploy.
+
+## OOP
+
+So far you have seen handlers defined only as closures. But the framework, any definition that accepts a `$callable`, also
+accepts a class-method definition, or invokable classes, like this:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+class MyCommand {
+
+    public function __invoke(Nutgram $bot, $param)
+    {
+      //do stuff
+    }
+}
+```
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// all of those are valid definitions:
+$bot->onCommand('start {param}', MyCommand::class); // with __invoke
+$bot->onCommand('start1 {param}', [MyCommand::class, 'handle']); // class-method
+$bot->onCommand('start2 {param}', [$instance, 'handle']); // instance-method
+
+$bot->run();
+```
+
+---
+
+# Middleware
+
+In the framework context, any handler is like a **link of chain**, so you can easily link together multiple handlers (
+middlewares). It applies the same concept that frameworks like Laravel have, allowing you to leverage them to separate
+repeated logic, or perform checks before executing a message handler.
+
+The best explanation comes from the Laravel documentation:
+
+> It's best to envision middleware as a series of "layers" HTTP requests must pass through before they hit your
+> application. Each layer can examine the request and even reject it entirely.
+
+Where you can replace the HTTP requests with an incoming update from Telegram.
+
+Let's see an example:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// global middleware
+$bot->middleware(function (Nutgram $bot, $next) {
+    $bot->sendMessage('I\'m the global middleware!!');
+    $next($bot);
+});
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage('I\'m the message handler!!');
+})->middleware(function (Nutgram $bot, $next) {
+
+    $bot->sendMessage('I\'m the specific middleware!!');
+    $next($bot);
+});
+
+$bot->run();
+```
+
+In the example above, the sequence of the calls is
+
+```mermaid
+graph LR
+    global_middleware-->specific_middleware
+    specific_middleware-->message_handler
+```
+
+As the name says, the `global middleware` will be called before _every_ message middleware of every handler (or before
+every handler if no middleware specified). The `specific middleware` will be called only before the `message handler`.
+
+The call to `$next($bot)` is needed to proceed through the chain, where `$next` is the next callable, passing the
+current instance of the bot. It is possible at any point to stop the execution of the chain, returning from the
+function, or not calling the method `$next($bot)`:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage('I will be never called :(');
+})->middleware(function (Nutgram $bot, $next) {
+
+    $bot->sendMessage('Stop!');
+    //$next($bot);
+});
+
+$bot->run();
+```
+
+## Passing data
+
+It's possible to pass data between middlewares, using the method `set` and `get` on the bot instance, for
+example, to automatically retrieve data from a database, perform checks, and so on:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// retrieve the user
+$bot->middleware(function (Nutgram $bot, $next) {
+    $user = get_current_user_from_db($bot->userId());
+    $bot->set('user', $user);
+    $next($bot);
+});
+
+
+$bot->onCommand('admin', function (Nutgram $bot) {
+
+    $user = $bot->get('user');
+    $bot->sendMessage("Hi admin $user->name!");
+    
+})->middleware(function (Nutgram $bot, $next) {
+
+    $user = $bot->get('user'); // retrieve the user we have set in the global middleware
+    if ($user->isAdmin) { // if the user is an admin, continue the chain
+        $next($bot);
+    }
+    $bot->sendMessage('You are not an admin >:(');
+});
+
+$bot->onCommand('user', function (Nutgram $bot) {
+    $user = $bot->get('user');
+    $bot->sendMessage("Hi user $user->name!");
+});
+
+$bot->run();
+```
+
+## Before & After
+
+The model allow you to perform actions before and after the chain executed:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// global middleware
+$bot->middleware(function (Nutgram $bot, $next) {
+
+    // do something before the handlers
+    
+    $next($bot); // sends "Hi!"
+    
+    // do something
+});
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage('Hi!');
+});
+
+$bot->run();
+
+```
+
+## Skipping global middlewares for a specific handler
+
+If you want to skip the global middlewares for a specific handler, you can use the method `skipGlobalMiddlewares()`:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// global middlewares
+$bot->middleware(GlobalMiddlewareA::class);
+$bot->middleware(GlobalMiddlewareB::class);
+
+// handler that skips global middlewares
+$bot
+    ->onMessage(SendHelloHandler::class)
+    ->skipGlobalMiddlewares();
+
+// handler that skips some global middlewares
+$bot
+    ->onCommand('secret'::class)
+    ->skipGlobalMiddlewares([
+        GlobalMiddlewareB::class
+    ]);
+
+$bot->run();
+
+```
+
+## OOP
+
+Also in this case, all the `$callable` can be also defined as class-method or invokable class:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+class MyMiddleware {
+
+    public function __invoke(Nutgram $bot, $next) 
+    {
+      //do stuff
+      $next($bot);
+    }
+}
+```
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+class MyCommand {
+
+    public function __invoke(Nutgram $bot, $param) 
+    {
+      //do stuff
+    }
+}
+```
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start {param}', MyCommand::class)
+    ->middleware(MyMiddleware::class);
+
+$bot->run();
+```
+
+### Parameters
+
+You can pass parameters to the middlewares, just using the class constructor:
+
+```php
+
+use SergiX44\Nutgram\Nutgram;
+use App\Telegram\Commands\AddChannelCommand;
+use App\Telegram\Commands\AddImageCommand;
+use App\Telegram\Middleware\CheckUserPermission;
+
+class CheckUserPermission 
+{
+    protected string $permission;
+    
+    public function __construct(string $permission)
+    {
+        $this->permission = $permission;
+    }
+    
+    public function __invoke(Nutgram $bot, $next): void
+    {
+        //check if user has permssion using $this->permission
+
+        $next($bot);
+    }
+}
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('add_channel', AddChannelCommand::class)
+    ->middleware(new CheckUserPermission('can_add_channel'));
+
+$bot->onCommand('add_image', AddImageCommand::class)
+    ->middleware(new CheckUserPermission('can_add_image'));
+
+$bot->run();
+```
+
+## Retrieve handler parameters
+
+The framework provides the `currentParameters` method allowing you to obtain the parameters of the target handler.
+You can use this method in any context of the code, not just within middleware.
+
+The `currentParameters` method returns an `array` containing the parameters of the target handler.
+In your code, you can use the array returned by the method to access the handler's parameters.
+
+Use case:
+
+```php
+$bot = new Nutgram('TOKEN');
+
+$bot->group(function(Nutgram $bot){
+    $bot->onCallbackQueryData('user/([0-9]+)/show', [UserController::class, 'show']);
+    $bot->onCallbackQueryData('user/([0-9]+)/edit', [UserController::class, 'edit']);
+    $bot->onCallbackQueryData('user/([0-9]+)/delete', [UserController::class, 'delete']);
+})->middleware(CheckUserMiddleware::class);
+
+$bot->run();
+```
+
+Without the `currentParameters` method, you would have to write the following code:
+
+```php
+class CheckUserMiddleware
+{
+    public function __invoke(Nutgram $bot, $next)
+    {
+        preg_match('/user\/([0-9]+)\/.*/', $bot->callbackQuery()->data, $matches);
+        $id = $matches[1];
+        // check user by $id
+        $next($bot);
+    }
+}
+```
+
+With the `currentParameters` method, you can write the following code:
+
+```php
+class CheckUserMiddleware
+{
+    public function __invoke(Nutgram $bot, $next)
+    {
+        [$id] = $bot->currentParameters();
+        // check user by $id
+        $next($bot);
+    }
+}
+```
+
+## Handlers Tagging
+
+Nutgram allows you to tag your handlers, so you can easily retrieve them later.
+
+### Usage
+
+- `tag(string $tag, mixed $value)`\
+  Tag the current handler
+- `tags(array $tags)`\
+  Tag the current handler with multiple tags
+- `getTag(string $tag, mixed $default = null)`\
+  Get the tag of the current handler
+- `getTags()`\
+  Get the tags of the current handler
+
+* `hasTag(string $tag)`\
+  Check if the current handler has a tag
+* `removeTag(string $tag)`\
+  Remove a tag from the current handler
+* `clearTags()`\
+  Clear all tags from the current handler
+
+### Example
+
+```php
+$bot = new Nutgram('TOKEN');
+
+$bot->middleware(function (Nutgram $bot, $next) {
+    $currentResolvedHandler = $bot->currentResolvedHandler();
+
+    $myTag = $currentResolvedHandler->getTag('foo'); 
+    // on '/start' command this will return 'bar' value otherwise null
+
+    $next($bot);
+});
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage('Hello');
+})->tag('foo', 'bar');
+
+$bot->run();
+```
+
+## Groups
+
+### Middleware
+
+You can group middlewares, using the `group` method:
+
+```php
+// before:
+$bot->onCommand('start', StartCommand::class);
+$bot->onCommand('help', HelpCommand::class);
+
+$bot->onCommand('mute', MuteCommand::class)->middleware(IsAdmin::class);
+$bot->onCommand('kick', KickCommand::class)->middleware(IsAdmin::class);
+$bot->onCommand('ban', BanCommand::class)->middleware(IsAdmin::class);
+$bot->onCommand('unban', UnbanCommand::class)->middleware(IsAdmin::class);
+
+// after:
+$bot->onCommand('start', StartCommand::class);
+$bot->onCommand('help', HelpCommand::class);
+
+$bot->group(function (Nutgram $bot){
+    $bot->onCommand('mute', MuteCommand::class);
+    $bot->onCommand('kick', KickCommand::class);
+    $bot->onCommand('ban', BanCommand::class);
+    $bot->onCommand('unban', UnbanCommand::class);
+})->middleware(IsAdmin::class);
+```
+
+## Ephemeral support
+
+You can mark your commands as [ephemeral](https://core.telegram.org/bots/api#ephemeral-messages-and-commands).
+
+```php
+$bot->group(function (Nutgram $bot){
+    $bot->onCommand('mute', MuteCommand::class);
+    $bot->onCommand('ban', BanCommand::class);
+})->ephemeral();
+```
+
+### Scope
+
+The `scope()` method allows you to define the visibility of commands within a specific chat context.
+
+In the provided code snippet, `scope(new BotCommandScopeAllPrivateChats())`
+restricts the grouped commands to be visible only in private chat conversations with individual users.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Command\BotCommandScopeAllPrivateChats;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    //
+})->description('Start command');
+
+$bot->group(function (Nutgram $bot) {
+    $bot->onCommand('private', function (Nutgram $bot) { 
+        //
+    })->description('A command visible just in a private chat');    
+    
+    $bot->onCommand('private2', function (Nutgram $bot) { 
+        //
+    })->description('Another command visible just in a private chat');
+})->scope(new BotCommandScopeAllPrivateChats());
+
+$bot->run();
+```
+
+For all the available scopes, checkout the [Telegram official doc](https://core.telegram.org/bots/api#botcommandscope).
+
+### Nesting groups
+
+It's also possible to create nested groups
+
+```php
+// single middleware
+$bot->group(function (Nutgram $bot){
+    // Your handlers here
+})->middleware(Middleware::class);
+
+// multiple middlewares
+$bot->group(function (Nutgram $bot){
+    // Your handlers here
+})
+->middleware(Middleware1::class)
+->middleware(Middleware2::class);
+
+// nested middlewares
+$bot->group(function (Nutgram $bot){
+    // Your handlers here
+
+    $bot->group(function (Nutgram $bot){
+        // Your handlers here
+    })->scope(/* */)->middleware(Middleware2::class);
+    
+})->middleware(Middleware1::class)->scope(/* */);
+```
+
+### Tagging
+
+You can tag groups as well
+
+```php
+$bot->group(function (Nutgram $bot){
+    // Your handlers here
+})->tag('foo', 'bar');
+```
+
+See [Tagging](#handlers-tagging) for more info.
+
+## Flow
+
+The global middlewares are executed in descending order.
+The handlers middlewares are executed in **ascending** order.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram('TOKEN');
+
+$bot->middleware(MiddlewareA::class);                   // 1°
+$bot->middleware(MiddlewareB::class);                   // 2°
+
+$bot->group(function (Nutgram $bot) {
+    $bot->group(function (Nutgram $bot) {
+        $bot->onCommand('start', StartCommand::class)   // 8°
+             ->middleware(MiddlewareF::class)           // 7°
+             ->middleware(MiddlewareG::class);          // 6°
+    })->middleware(MiddlewareE::class);                 // 5°
+})
+->middleware(MiddlewareC::class)                        // 3°
+->middleware(MiddlewareD::class);                       // 4°
+
+$bot->run();
+```
+
+In the example above, the sequence of the calls is
+
+```mermaid
+graph LR
+    MiddlewareA-->MiddlewareB
+    MiddlewareB-->MiddlewareC
+    MiddlewareC-->MiddlewareD
+    MiddlewareD-->MiddlewareE
+    MiddlewareE-->MiddlewareG
+    MiddlewareG-->MiddlewareF
+```
+
+---
+
+# Rate Limiting
+
+Nutgram offers a powerful rate-limiting feature to safeguard your bot from abuse.\
+You can set rate limits for specific handlers, groups, or the entire bot,
+ensuring users can only make a controlled number of requests within a defined time frame.
+
+> **Info**: The rate limiter will run only for updates with the `user.id` and `chat.id` set.\
+> This means that the rate limiter will be skipped for updates without these fields.
+
+To apply a rate limiter, use the `throttle` method.
+
+**Available Rate Limits**
+
+- **Handler Rate Limit**: restricts the execution of a specific handler (highest priority).
+- **Group Rate Limit**: restricts the execution of handlers within a specific group.
+- **Global Rate Limit**: restricts the execution of any handler in the bot (lowest priority).
+
+> **Caution**
+>
+> - Each call to `throttle` overrides the previous one.
+> - The rate limiter follows a hierarchy: **Handler > Group > Global**.\
+>   This means that a rate limiter applied at the **Handler level** will override any limits set at the **Group** or **Global** level.\
+>   Similarly, a **Group rate limit** will override a **Global rate limit**, but not a **Handler rate limit**.
+
+## Rate Limiters
+
+### Global Rate Limit
+
+A global rate limiter can be set once and will apply to all handlers.
+
+```php
+$bot = new Nutgram('your-token-here');
+$bot->throttle(10); 
+
+$bot->onCommand('start', StartCommand::class); // 10 messages per minute
+$bot->onCommand('help', HelpCommand::class); // 10 messages per minute
+
+$bot->run();
+```
+
+### Group Rate Limit
+
+A group rate limiter can be set for a specific group of handlers.
+
+```php
+$bot = new Nutgram('your-token-here');
+
+$bot->group(function(Nutgram $bot){
+    $bot->onCommand('start', StartCommand::class); // 3 messages per minute
+    $bot->onCommand('help', HelpCommand::class); // 3 messages per minute
+})->throttle(3);
+
+$bot->run();
+```
+
+### Handler Rate Limit
+
+A handler rate limiter can be set for a specific handler.
+
+```php
+$bot = new Nutgram('your-token-here');
+
+$bot->onCommand('start', StartCommand::class)->throttle(5); // 5 messages per minute
+$bot->onCommand('help', HelpCommand::class)->throttle(5); // 5 messages per minute
+
+$bot->run();
+```
+
+## Throttle Parameters
+
+The `throttle` method accepts the following parameters:
+
+| Parameter       | Type      | Default | Description                                               |
+| :-------------- | :-------- | :------ | :-------------------------------------------------------- |
+| maxAttempts     | int       |         | The number of messages allowed in the time frame          |
+| decaySeconds    | int       | 60      | The time frame in seconds                                 |
+| key             | ?string   | null    | A unique key to identify the group for the rate limiter   |
+| warningCallback | ?callable | null    | A callback to be executed when the rate limit is exceeded |
+
+## Skip Rate Limiter
+
+You can skip the rate limiter for a specific handler by calling the `withoutThrottle` method.
+
+```php
+$bot = new Nutgram('your-token-here');
+$bot->throttle(5);
+
+$bot->onCommand('start', StartCommand::class); // 5 messages per minute
+$bot->onCommand('help', HelpCommand::class)->withoutThrottle(); // No rate limiter
+
+$bot->run();
+```
+
+## Rate Limit Exceeded
+
+When the rate limit is exceeded, the bot will send a message (**once**) to the user with the following text:
+
+> Too many messages, please wait a bit. This message will only be sent once until the rate limit is reset.
+
+If you want to customize this message, you can set your logic in the throttle method:
+
+```php
+$bot = new Nutgram('your-token-here');
+
+$bot->onCommand('start', StartCommand::class)
+    ->throttle(5, warningCallback: function (Nutgram $bot, int $availableIn) {
+        $bot->sendMessage("You're sending too many messages. Please wait $availableIn seconds.");
+    });
+```
+
+## Advanced example
+
+```php
+$bot = new Nutgram('your-token-here');
+$bot->throttle(4);
+
+$bot->onCommand('start', StartCommand::class); // 4 messages per minute
+$bot->onCommand('help', HelpCommand::class)->throttle(2); // 2 messages per minute
+
+$bot->group(function (Nutgram $bot) {
+
+    $bot->onCommand('feedback', FeedbackCommand::class); // 3 messages per minute
+    $bot->onCommand('stats', StatsCommand::class)->throttle(2); // 2 messages per minute
+    $bot->onCommand('what', WhatCommand::class)->throttle(5); // 5 messages per minute
+
+    $bot->group(function (Nutgram $bot) {
+    
+        $bot->onCommand('settings', SettingsCommand::class); // 2 messages per minute
+        $bot->onCommand('donate', DonateCommand::class)->throttle(1); // 1 message per minute
+        $bot->onCommand('refund', RefundCommand::class)->throttle(3); // 3 messages per minute
+        
+    })->throttle(2);
+    
+})->throttle(3);
+
+```
+
+---
+
+# Keyboards
+
+Nutgram provides a better way to create keyboards.
+
+## Inline Keyboard
+
+The `InlineKeyboardMarkup` class helps you to create inline keyboards.
+Here is an example:
+
+**Code**
+
+```php
+$bot->onCommand('start', function(Nutgram $bot){
+    $bot->sendMessage(
+        text: 'Welcome!',
+        reply_markup: new InlineKeyboardMarkup()
+            ->addRow(
+                new InlineKeyboardButton('A', callback_data: 'type:a'),
+                new InlineKeyboardButton('B', callback_data: 'type:b')
+            )
+    );
+});
+
+$bot->onCallbackQueryData('type:a', function(Nutgram $bot){
+    $bot->answerCallbackQuery(
+        text: 'You selected A'
+    );
+});
+
+$bot->onCallbackQueryData('type:b', function(Nutgram $bot){
+    $bot->answerCallbackQuery(
+        text: 'You selected B'
+    );
+});
+```
+
+**Result**
+
+![img](https://i.imgur.com/TC8RLoq.png)
+
+> **Info**: To handle inline keyboard callbacks as a Menu, you can check the [Inline Menu](https://nutgram.dev/docs/usage/inline_menu.md) section.
+
+## Reply Keyboard
+
+The `ReplyKeyboardMarkup` class helps you to create reply keyboards.
+Here is an example:
+
+**Code**
+
+```php
+$bot->onCommand('start', function(Nutgram $bot){
+    $bot->sendMessage(
+        text: 'Welcome!',
+        reply_markup: new ReplyKeyboardMarkup()->addRow(
+            new KeyboardButton('Give me food!'),
+            new KeyboardButton('Give me animal!'),
+        )
+    );
+});
+
+$bot->onText('Give me food!', function (Nutgram $bot) {
+    $bot->sendMessage('Apple!');
+});
+
+$bot->onText('Give me animal!', function (Nutgram $bot) {
+    $bot->sendMessage('Dog!');
+});
+```
+
+**Result**
+
+![img](https://i.imgur.com/3BZ9W8J.png)
+
+### Optional keyboard parameters
+
+You can pass optional parameters to the `ReplyKeyboardMarkup` class:
+
+```php
+new ReplyKeyboardMarkup(
+    resize_keyboard: true,
+    one_time_keyboard: true,
+    input_field_placeholder: 'Type something',
+    selective: true,
+);
+```
+
+Check the [Telegram API documentation](https://core.telegram.org/bots/api#replykeyboardmarkup) for more information.
+
+### Remove the Reply Keyboard
+
+To remove the reply keyboard, you can use the `ReplyKeyboardRemove` class:
+
+**Code**
+
+```php
+$bot->onCommand('cancel', function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: 'Removing keyboard...',
+        reply_markup: new ReplyKeyboardRemove(true),
+    )?->delete();
+});
+```
+
+**Result**
+
+![img](https://i.imgur.com/cB2xQXv.gif)
+
+## Force Reply
+
+The `ForceReply` class helps you to force the user to reply to a message.
+Here is an example:
+
+**Code**
+
+```php
+$bot->onCommand('start', function(Nutgram $bot){
+    $bot->sendMessage(
+        text: 'Welcome!',
+        reply_markup: new ForceReply(
+            force_reply: true,
+            input_field_placeholder: 'Type something',
+            selective: true,
+        ),
+    );
+});
+```
+
+**Result**
+
+![img](https://i.imgur.com/0ZoAu2l.png)
+
+---
+
+# Conversations
+
+> **Warning**: If you are using the `Webhook` update mode, you need a persistent cache adapter to use this feature!
+
+## Concept
+
+Often, compared to a simple question and answer, you have to make the user perform a series of steps in a certain
+sequence: the framework implements a **conversations system**, that allows you to create funnels with which you can make
+your users perform a series of steps.
+
+```mermaid
+sequenceDiagram
+    User-->>Bot: Send a message
+    Note over Bot: run the first step, and serializes the conversation
+    Bot-->>User: Reply with the first step
+    User-->>Bot: Send reply to the first step
+    Note over Bot: deserializes the conversation, run the second step and the conversation ends
+    Bot-->>User: Reply with the second step
+```
+
+## Creating Conversations
+
+To create a conversation, you must define a class that extends the framework `Conversation` class:
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    public function start(Nutgram $bot)
+    {
+        $bot->sendMessage('This is the first step!');
+        $this->next('secondStep');
+    }
+
+    public function secondStep(Nutgram $bot)
+    {
+        $bot->sendMessage('Bye!');
+        $this->end();
+    }
+}
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', MyConversation::class);
+
+$bot->run();
+```
+
+- **Wait wait, whats going on here?**
+  - When the user type _"/start"_ for the first time, the first step of conversation is invoked, by default is
+    the `start` method.
+  - At the end of the first step, we define the next step of the conversation, setting the name of the next function,
+    that will be **serialized to cache**.
+  - In the second step, we are ending the conversation.
+
+> **Note**: If a conversation is not explicitly terminated with the `end()`, at the user next message will repeat the lastest saved step!
+
+If you want to customize the name of the first step, you just need to override the `$step` property from conversation:
+
+```php
+use SergiX44\Nutgram\Conversations\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    protected ?string $step = 'myStart';
+
+    public function myStart(Nutgram $bot)
+    {
+        $bot->sendMessage('This is the first step!');
+    }
+
+    // ...
+```
+
+A more complete example:
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Keyboard\InlineKeyboardButton;
+use SergiX44\Nutgram\Telegram\Types\Keyboard\InlineKeyboardMarkup;
+
+class AskIceCreamConversation extends Conversation {
+
+    protected ?string $step = 'askCupSize';
+
+    public $cupSize;
+
+    public function askCupSize(Nutgram $bot)
+    {
+        $bot->sendMessage(
+            text: 'How big should be you ice cream cup?', 
+            reply_markup: new InlineKeyboardMarkup()
+                ->addRow(
+                    new InlineKeyboardButton('Small', callback_data: 'S'), 
+                    new InlineKeyboardButton('Medium', callback_data: 'M'),
+                )
+                ->addRow(
+                    new InlineKeyboardButton('Big', callback_data: 'L'), 
+                    new InlineKeyboardButton('Super Big', callback_data: 'XL'),
+                ),
+        );
+        $this->next('askFlavors');
+    }
+
+    public function askFlavors(Nutgram $bot)
+    {
+        // if is not a callback query, ask again!
+        if (!$bot->isCallbackQuery()) {
+            $this->askCupSize($bot);
+            return;
+        }
+
+        $this->cupSize = $bot->callbackQuery()->data;
+
+        $bot->sendMessage('What flavors do you like?');
+        $this->next('recap');
+    }
+
+    public function recap(Nutgram $bot)
+    {
+        $flavors = $bot->message()->text;
+        $bot->sendMessage("You want an $this->cupSize cup with this flavors: $flavors");
+        $this->end();
+    }
+}
+```
+
+## Begin a Conversation
+
+As you have already seen in the previous examples, conversation can be used in replacement for handlers:
+
+```php
+use SergiX44\Nutgram\StartConversation;
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', StartConversation::class);
+
+$bot->run();
+```
+
+But, you can also start a conversation at any time from another handlers, with the `begin` method:
+
+```php
+use SergiX44\Nutgram\StartConversation;
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    // do stuff
+    StartConversation::begin($bot); // the first step will be automatically fired
+});
+
+$bot->run();
+```
+
+### Starting a conversation from server-side
+
+You can also start a conversation from server-side, without any user interaction:
+
+```php
+use SergiX44\Nutgram\StartConversation;
+
+StartConversation::begin(
+    bot: $bot,
+    userId: $userId, 
+    chatId: $chatId,
+    threadId: $threadId, //optional
+);
+```
+
+### Passing parameters to a conversation
+
+You can also pass parameters to a conversation.
+
+Consider the following example:
+
+```php
+class StartConversation extends Conversation
+{
+    public function start(Nutgram $bot, string $name)
+    {
+        $bot->sendMessage("Hello $name");
+        $this->end();
+    }
+}
+```
+
+#### Via handler
+
+```php
+$bot->onCommand('start {name}', StartConversation::class);
+```
+
+#### Via the `begin` method
+
+```php
+$bot->onCommand('start', function (Nutgram $bot) {
+    StartConversation::begin($bot, data: [
+        'name' => 'static name',
+    ]);
+});
+```
+
+## Funnel Escaping
+
+By default, sends a message that match with a typed **specific** handler, the current conversation will be discarded, in
+any case, it may be necessary to force the user inside a funnel (for example in a settings modification flow):
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    // ..
+
+    public function step(Nutgram $bot)
+    {
+        $bot->sendMessage('This is the first step!');
+        $this->setSkipHandlers(true)
+            ->next('secondStep');
+    }
+
+    // ..
+}
+```
+
+In this way, your will force the next step execution.
+
+## Stop Conversation on Generic Handlers
+
+By default, sends a message that match with a typed **specific** handler, the current conversation will be discarded,
+but in some cases, you may want to stop the conversation when a generic handler is triggered (e.g. `myChatMember`).
+
+In this case, you can use the `willStopConversations()` method on handlers to stop the conversation when a generic
+handler is triggered.
+
+```php
+$bot = new Nutgram('your-token');
+
+$bot->onCommand('start', MyConversation::class);
+
+$bot->onMyChatMember(MyChatMemberHandler::class)
+    ->willStopConversations();
+
+$bot->run();
+```
+
+This enhancement ensures that events like `myChatMember` can properly take precedence over ongoing conversations,
+improving the application's ability to process user departures and other crucial state changes efficiently.
+
+## Middleware
+
+By default, global middlewares are also applied before the conversation step, there may be situations, however, where
+you want to be avoided (e.g. in a registration flow):
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    // ..
+
+    public function step(Nutgram $bot)
+    {
+        $bot->sendMessage('This is the first step!');
+        $this->setSkipMiddlewares(true)
+            ->next('secondStep');
+    }
+
+    // ..
+}
+```
+
+In this way, your next step will be executed without any middleware before.
+
+The two options before are also stackable:
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    // ..
+
+    public function step(Nutgram $bot)
+    {
+        $bot->sendMessage('This is the first step!');
+        $this->setSkipHandlers(true)
+            ->setSkipMiddlewares(true)
+            ->next('secondStep');
+    }
+
+    // ..
+}
+```
+
+## Closing Hook
+
+You can override the `closing` method to define a custom behaviour when the conversation is closed.
+
+This method will be called every time a conversation is terminated, due to explicit call to `end`, or because
+[funnel escaping](https://nutgram.dev/docs/usage/conversations.md#funnel-escaping).
+
+This is useful for shutting stuff down, saving to a database or simply let the user know that the conversation is
+terminated.
+
+```php
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation {
+
+    public function step(Nutgram $bot)
+    {
+        $bot->sendMessage('Time to say goodbye!');
+        $this->end();
+    }
+    
+    //This method will be called!
+    public function closing(Nutgram $bot)
+    {
+        $bot->sendMessage('Bye!');
+    }
+}
+```
+
+## Procedural Usage
+
+It's possible to start a conversation also without a OOP approach, in this way:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', 'firstStep');
+
+
+function firstStep(Nutgram $bot)
+{
+    // do stuff
+    $bot->stepConversation('secondStep');
+}
+
+function secondStep(Nutgram $bot)
+{
+    // do stuff
+    $bot->endConversation();
+}
+
+$bot->run();
+```
+
+> **Warning**: Using conversations in this way, you will not be able to skip middlewares or skip handlers!
+>
+> By default, it will always allow funnel escaping and will always apply global middlewares.
+
+## Inline Usage
+
+For very short conversations, you can also define the next step as a closure, with the same limitations of the
+procedural usage:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    // step one
+    $bot->stepConversation(function (Nutgram $bot){
+        // step two
+        $bot->endConversation();
+    });
+});
+
+$bot->run();
+```
+
+## Advanced
+
+### Define attribute serialization behaviour
+
+By default, any attribute in you conversation call that is set as `private` will not be serialised, so it will not get
+carried to the next conversation step:
+
+```php
+
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation 
+{
+    private ?Message $message = null;
+
+    public function start(Nutgram $bot)
+    {
+        $this->message = $bot->sendMessage('This is the first step!');
+        $this->next('secondStep');
+    }
+
+    public function secondStep(Nutgram $bot)
+    {
+        // `$this->message` will be null
+    }
+    
+}
+
+```
+
+This is especially useful when you are dealing with object that are not serializable, such closures and anything
+related to it.
+
+However, is possible to override this behaviour by defining the `getSerializableAttributes`:
+
+```php
+
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation 
+{
+    private ?Message $message = null;
+
+    protected function getSerializableAttributes(): array
+    {
+        return [
+            'message' => $this->message,
+        ];
+    }
+    
+    public function start(Nutgram $bot)
+    {
+        $this->message = $bot->sendMessage('This is the first step!');
+        $this->next('secondStep');
+    }
+
+    public function secondStep(Nutgram $bot)
+    {
+        // `$this->message` is available!
+    }
+    
+}
+
+```
+
+### Refreshing deserialized conversations
+
+This is useful when you are leveraging on some kind IoC container (for example by using the Laravel or Symfony packages)
+to inject services inside your conversation, that are not serializable.
+
+The framework can refresh and re-inject automatically those instances automatically when a conversation is deserialized;
+You can activate this feature by calling the static method `Conversation::refreshOnDeserialize()`.
+
+```php
+
+use SergiX44\Nutgram\Conversations\Conversation;
+use SergiX44\Nutgram\Nutgram;
+
+class MyConversation extends Conversation 
+{
+    private \MyService $service;
+    
+    public function __construct(\MyService $service) { // called when the conversation is deserialized
+        $this->service = $service;
+    }
+
+    public function start(Nutgram $bot)
+    {
+        // $this->service is available
+    }
+
+    public function secondStep(Nutgram $bot)
+    {
+        // $this->service is also available!
+    }
+}
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+Conversation::refreshOnDeserialize();
+
+$bot->onCommand('start', MyConversation::class);
+
+$bot->run();
+```
+
+---
+
+# Inline Menu
+
+The `InlineMenu` class extends [Conversation](https://nutgram.dev/docs/usage/conversations.md) and help you to provide an easy interface to
+create inline menu messages in your bot.
+
+## Methods
+
+- `menuText(string $text, array $opt = [])`\
+  Set the message text and the optional message parameters
+
+- `addButtonRow(... InlineKeyboardButton $buttons)`\
+  Set a row of buttons to the current message\
+  When you use a button with `callback_data`, you must set
+  the value as `callbackData@methodName` and create a method with the name `methodName`
+
+- `clearButtons()`\
+  Remove the buttons from the current message
+
+- `orNext(?string $orNext)`\
+  Call a method if there is no matching handlers
+
+- `showMenu(bool $reopen = false, bool $noHandlers = false, bool $noMiddlewares = false)`\
+  Send the message with buttons
+
+- `closeMenu()`\
+  Close the menu deleting the current message
+
+### Changing Telegram method type
+
+Override the following methods only to change the Telegram method used:
+
+- `doOpen()`\
+  Send the message. Default: `sendMessage`
+
+- `doUpdate()`\
+  Edit the message. Default: `editMessageText`
+
+- `doClose()`\
+  Delete the message. Default: `deleteMessage`
+
+## Example
+
+```php
+class ChooseColorMenu extends InlineMenu
+{
+
+    public function start(Nutgram $bot)
+    {
+        $this->menuText('Choose a color:')
+            ->addButtonRow(new InlineKeyboardButton('Red', callback_data: 'red@handleColor'))
+            ->addButtonRow(new InlineKeyboardButton('Green', callback_data: 'green@handleColor'))
+            ->addButtonRow(new InlineKeyboardButton('Yellow', callback_data: 'yellow@handleColor'))
+            ->orNext('none')
+            ->showMenu();
+    }
+
+    public function handleColor(Nutgram $bot)
+    {
+        $color = $bot->callbackQuery()->data;
+        $this->menuText("Choosen: $color!")
+            ->showMenu();
+    }
+
+    public function none(Nutgram $bot)
+    {
+        $bot->sendMessage('Bye!');
+        $this->end();
+    }
+}
+```
+
+Result:
+
+![example](https://i.imgur.com/IQ63ruH.gif)
+
+---
+
+# Helpers
+
+## Proxy Methods
+
+When dealing with updates, sometimes you may need to access data that is nested in the update structure, which can be
+tedious and produce _a lot_ of boilerplate, since the same objects can often be nested in other objects, depending on
+the type of update. For this reason, the framework provides a number of **support methods to quickly access the most
+used data, no matter the update type**, like this:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('help', function (Nutgram $bot) {
+    // Get the Message object
+    $bot->message();
+
+    // Access the Chat object
+    $bot->chat();
+});
+
+$bot->onCommand('my_chat', function (Nutgram $bot) {
+    $bot->sendMessage('Your chat id is ' . $bot->chatId());
+});
+
+$bot->run();
+```
+
+### ID Methods
+
+- `userId(): ?int` — The current `from.id` if available, `null` otherwise.
+- `chatId(): ?int` — The current `chat.id` if available, `null` otherwise.
+- `updateId(): ?int` — The current `update_id` if available, `null` otherwise.
+- `messageId(): ?int` — The current `message.message_id` if available, `null` otherwise.
+- `messageThreadId(): ?int` — The current `message.message_thread_id` if available, `null` otherwise.
+- `businessConnectionId(): ?string` — The current `message.business_connection_id` if available, `null` otherwise.
+- `inlineMessageId(): ?string` — The current `chosen_inline_result.inline_message_id ?? callback_query.inline_message_id` if available, `null` otherwise.
+- `directMessagesTopicId(): ?int` — The current `message.direct_messages_topic.topic_id` if available, `null` otherwise.
+- `managedBotId(): ?int` — The current `message.managed_bot_created.bot.id ?? update.managed_bot.bot.id` if available, `null` otherwise.
+- `guestQueryId(): ?string` — The current `message.guest_query_id` if available, `null` otherwise.
+- `receiverUserId(): ?int` — The current `message.receiver_user.id` if available, `null` otherwise.
+- `ephemeralMessageId(): ?int` — The current `message.ephemeral_message_id` if available, `null` otherwise.
+
+### Object Methods
+
+- `update(): ?Update` — The current `Update` object.
+- `user(): ?User` — The current `User` (`from` Telegram's object) if available, `null` otherwise.
+- `chat(): ?Chat` — The current `Chat` if available, `null` otherwise.
+- `message(): ?Message` — The current `Message` if available, `null` otherwise.
+- `messageReaction(): ?MessageReactionUpdated` — The current `MessageReaction` if available, `null` otherwise.
+- `messageReactionCount(): ?MessageReactionCountUpdated` — The current `MessageReactionCountUpdated` if available, `null` otherwise.
+- `businessConnection(): ?BusinessConnection` — The current `BusinessConnection` if available, `null` otherwise.
+- `deletedBusinessMessages(): ?BusinessMessagesDeleted` — The current `BusinessMessagesDeleted` if available, `null` otherwise.
+- `inlineQuery(): ?InlineQuery` — The current `InlineQuery` if available, `null` otherwise.
+- `chosenInlineResult(): ?ChosenInlineResult` — The current `ChosenInlineResult` if available, `null` otherwise.
+- `callbackQuery(): ?CallbackQuery` — The current `CallbackQuery` if available, `null` otherwise.
+- `shippingQuery(): ?ShippingQuery` — The current `ShippingQuery` if available, `null` otherwise.
+- `preCheckoutQuery(): ?PreCheckoutQuery` — The current `PreCheckoutQuery` if available, `null` otherwise.
+- `purchasedPaidMedia(): ?PaidMediaPurchased` — The current `PaidMediaPurchased` if available, `null` otherwise.
+- `poll(): ?Poll` — The current `Poll` if available, `null` otherwise.
+- `pollAnswer(): ?PollAnswer` — The current `PollAnswer` if available, `null` otherwise.
+- `chatMember(): ?ChatMemberUpdated` — The current `ChatMemberUpdated` if available, `null` otherwise.
+- `chatJoinRequest(): ?ChatJoinRequest` — The current `ChatJoinRequest` if available, `null` otherwise.
+- `chatBoost(): ?ChatBoostUpdated` — The current `ChatBoostUpdated` if available, `null` otherwise.
+- `removedChatBoost(): ?ChatBoostRemoved` — The current `ChatBoostRemoved` if available, `null` otherwise.
+- `checklist(): ?Checklist` — The current `Checklist` if available, `null` otherwise.
+- `managedBot(): ?User` — The current `message.managed_bot_created.bot ?? update.managed_bot.bot` if available, `null` otherwise.
+
+### Utility Methods
+
+- `isCommand(): ?bool` — True, if the current update is a command.
+- `isInlineQuery(): ?bool` — True, if the current update contains an `inline_query`.
+- `isCallbackQuery(): ?bool` — True, if the current update contains a `callback_query`.
+- `isPreCheckoutQuery(): ?bool` — True, if the current update contains a `pre_checkout_query`.
+- `isMyChatMember(): ?bool` — True, if the current `ChatMemberUpdated` is in the `my_chat_member`.
+- `isDirectMessagesTopic(): bool` — True, if the current update is a direct messages topic.
+- `isSuggestedPost(): bool` — True, if the current update is a suggested post.
+
+## Persisting Data
+
+The framework gives you the ability to store data in 3 different scopes:
+
+- ![Global](https://img.shields.io/badge/-GLOBAL-brightgreen) - Data that is available in **all updates and users**.
+- ![Update](https://img.shields.io/badge/-UPDATE-orange) - Data that is available in the **current update**.
+- ![User](https://img.shields.io/badge/-USER-blue) - Data that is available for the **current user**.
+
+> **Tip**: If you need to persist data on disk, be sure to choose an appropriate cache adapter!
+
+### Global Scope
+
+- `setGlobalData(): bool` — Set a global data value.
+- `getGlobalData(): mixed` — Get a global data value.
+- `deleteGlobalData(): bool` — Delete a global data value.
+
+### Update Scope
+
+- `set(): mixed` — Set a data value for the current update.
+- `get(): mixed` — Get a data value for the current update.
+- `delete(): bool` — Delete a data value for the current update.
+- `clear(): void` — Clear all data for the current update.
+
+### User Scope
+
+- `setUserData(): bool` — Set a data value for the current user.
+- `getUserData(): mixed` — Get a data value for the current user.
+- `deleteUserData(): bool` — Delete a data value for the current user.
+
+## Deep Link Builder
+
+Nutgram provides a simple way to create [deep links](https://core.telegram.org/api/links) to use in your bot.\
+You can use the `deep_link()` function to create a deep link to your bot:
+
+**Example:**
+
+```php
+use function SergiX44\Nutgram\Support\deep_link;
+
+$userLink = deep_link()->username('FooUser'); // https://t.me/FooUser
+```
+
+### Available Methods
+
+- `username(): bool` — Public username link
+- `contact(): string` — Temporary profile link
+- `phone(): string` — Phone number links
+- `joinChat(): string` — Chat invite links
+- `addList(): string` — Chat folder links
+- `publicMessage(): string` — Public message links
+- `privateMessage(): string` — Private message links
+- `publicForumTopic(): string` — Public forum topic links
+- `privateForumTopic(): string` — Private forum topic links
+- `share(): string` — Share links
+- `videochat(): string` — Video chat links
+- `livestream(): string` — Livestream links
+- `addStickers(): string` — Stickerset links
+- `addEmoji(): string` — Custom emojiset links
+- `story(): string` — Story links
+- `publicBoost(): string` — Public boost links
+- `privateBoost(): string` — Private boost links
+- `proxyMTP(): string` — MTProxy links
+- `proxySocks5(): string` — Socks5 proxy links
+- `addTheme(): string` — Theme links
+
+* `wallpaperImage(): string` — Image wallpapers
+* `wallpaperSolidFill(): string` — Solid fill wallpapers
+* `wallpaperGradientFill(): string` — Gradient fill wallpapers
+* `wallpaperFreeformGradientFill(): string` — Freeform gradient fill wallpapers
+* `wallpaperSolidPattern(): string` — Solid pattern wallpapers
+* `wallpaperGradientPattern(): string` — Gradient pattern wallpapers
+* `wallpaperFreeformGradientPattern(): string` — Freeform gradient pattern wallpapers
+* `start(): string` — Bot links
+* `startGroup(): string` — Group bot links
+* `startChannel(): string` — Channel bot links
+* `game(): string` — Game links
+* `login(): string` — Login code link
+* `invoice(): string` — Invoice links
+* `setLanguage(): string` — Language pack links
+* `confirmPhone(): string` — Phone confirmation links
+* `giftcode(): string` — Premium giftcode links
+* `startApp(): string` — Mini App links
+* `miniApp(): string` — Direct mini app links
+* `startAttach(): string` — Bot attachment or side menu links
+* `attach(): string` — Bot attachment or side menu links
+
+## Constants
+
+To make it easier to use the framework, we provide a number of constants that can be used in your code.
+
+### Limits
+
+You can use the following constants to know the limits of the Telegram Bot API:
+
+```php
+use SergiX44\Nutgram\Telegram\Limits;
+
+// For the moment, bots can download files of up to 20MB in size.
+echo Limits::DOWNLOAD; // 20971520
+
+// Upload file limit in Byte. (50 MB)
+echo Limits::UPLOAD; // 52428800
+
+// Caption max characters length
+echo Limits::CAPTION_LENGTH; // 1024
+
+// Text max characters length
+echo Limits::TEXT_LENGTH; // 4096
+
+// Minimum period in seconds for which the location will be updated (1 minute)
+echo Limits::MIN_LIVE_PERIOD; // 60
+
+// Maximum period in seconds for which the location will be updated (24 hours)
+echo Limits::MAX_LIVE_PERIOD; // 86400
+
+// Maximum poll question length
+echo Limits::POLL_QUESTION_LENGTH; // 300
+
+// Callback data max length in bytes
+echo Limits::CALLBACK_DATA_LENGTH; // 64
+```
+
+### ReactionTypeEmoji
+
+You can use the following constants to set the reaction type emoji:
+
+\*\* Example:\*\*
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Types\Reaction\ReactionTypeEmoji;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->setMessageReaction([
+        new ReactionTypeEmoji(ReactionTypeType::THUMBS_UP), // 👍
+    ]);
+});
+
+$bot->run();
+```
+
+**Available constants:**
+
+```php
+use SergiX44\Nutgram\Telegram\Types\Reaction\ReactionTypeEmoji;
+
+echo ReactionTypeEmoji::THUMBS_UP;                     // 👍
+echo ReactionTypeEmoji::THUMBS_DOWN;                   // 👎
+echo ReactionTypeEmoji::HEART;                         // ❤️
+echo ReactionTypeEmoji::FIRE;                          // 🔥
+echo ReactionTypeEmoji::SMILING_FACE_WITH_HEARTS;      // 🥰
+echo ReactionTypeEmoji::APPLAUSE;                      // 👏
+echo ReactionTypeEmoji::BEAMING_FACE;                  // 😁
+echo ReactionTypeEmoji::THINKING_FACE;                 // 🤔
+echo ReactionTypeEmoji::EXPLODING_HEAD;                // 🤯
+echo ReactionTypeEmoji::SCREAMING_FACE;                // 😱
+echo ReactionTypeEmoji::FACE_WITH_SYMBOLS_ON_MOUTH;    // 🤬
+echo ReactionTypeEmoji::CRYING_FACE;                   // 😢
+echo ReactionTypeEmoji::PARTY_POPPER;                  // 🎉
+echo ReactionTypeEmoji::STAR_STRUCK;                   // 🤩
+echo ReactionTypeEmoji::FACE_VOMITING;                 // 🤮
+echo ReactionTypeEmoji::POO;                           // 💩
+echo ReactionTypeEmoji::FOLDED_HANDS;                  // 🙏
+echo ReactionTypeEmoji::OK_HAND;                       // 👌
+echo ReactionTypeEmoji::DOVE;                          // 🕊️
+echo ReactionTypeEmoji::CLOWN_FACE;                    // 🤡
+echo ReactionTypeEmoji::YAWNING_FACE;                  // 🥱
+echo ReactionTypeEmoji::WOOZY_FACE;                    // 🥴
+echo ReactionTypeEmoji::SMILING_FACE_WITH_HEART_EYES;  // 😍
+echo ReactionTypeEmoji::WHALE;                         // 🐳
+echo ReactionTypeEmoji::FIRING_HEART;                  // ❤‍🔥
+echo ReactionTypeEmoji::NEW_MOON_FACE;                 // 🌚
+echo ReactionTypeEmoji::HOT_DOG;                       // 🌭
+echo ReactionTypeEmoji::HUNDRED_POINTS;                // 💯
+echo ReactionTypeEmoji::ROLLING_ON_THE_FLOOR_LAUGHING; // 🤣
+echo ReactionTypeEmoji::HIGH_VOLTAGE;                  // ⚡
+echo ReactionTypeEmoji::BANANA;                        // 🍌
+echo ReactionTypeEmoji::TROPHY;                        // 🏆
+echo ReactionTypeEmoji::BROKEN_HEART;                  // 💔
+echo ReactionTypeEmoji::FACE_WITH_RAISED_EYEBROW;      // 🤨
+echo ReactionTypeEmoji::NEUTRAL_FACE;                  // 😐
+echo ReactionTypeEmoji::STRAWBERRY;                    // 🍓
+echo ReactionTypeEmoji::CHAMPAGNE;                     // 🍾
+echo ReactionTypeEmoji::KISS;                          // 💋
+echo ReactionTypeEmoji::MIDDLE_FINGER;                 // 🖕
+echo ReactionTypeEmoji::SMILING_FACE_WITH_HORNS;       // 😈
+echo ReactionTypeEmoji::SLEEPING_FACE;                 // 😴
+echo ReactionTypeEmoji::LOUDLY_CRYING_FACE;            // 😭
+echo ReactionTypeEmoji::NERD_FACE;                     // 🤓
+echo ReactionTypeEmoji::GHOST;                         // 👻
+echo ReactionTypeEmoji::MAN_TECHNOLOGIST;              // 👨‍💻
+echo ReactionTypeEmoji::EYES;                          // 👀
+echo ReactionTypeEmoji::JACK_O_LANTERN;                // 🎃
+echo ReactionTypeEmoji::SEE_NO_EVIL;                   // 🙈
+echo ReactionTypeEmoji::SMILING_FACE_WITH_HALO;        // 😇
+echo ReactionTypeEmoji::FEARFUL_FACE;                  // 😨
+echo ReactionTypeEmoji::HANDSHAKE;                     // 🤝
+echo ReactionTypeEmoji::WRITING_HAND;                  // ✍️
+echo ReactionTypeEmoji::HUGGING_FACE;                  // 🤗
+echo ReactionTypeEmoji::SALUTING_FACE;                 // 🫡
+echo ReactionTypeEmoji::SANTA_CLAUS;                   // 🎅
+echo ReactionTypeEmoji::CHRISTMAS_TREE;                // 🎄
+echo ReactionTypeEmoji::SNOWMAN;                       // ⛄
+echo ReactionTypeEmoji::NAIL_POLISH;                   // 💅
+echo ReactionTypeEmoji::ZANY_FACE;                     // 🤪
+echo ReactionTypeEmoji::MOAI;                          // 🗿
+echo ReactionTypeEmoji::COOL;                          // 🆒
+echo ReactionTypeEmoji::HEART_WITH_ARROW;              // 💘
+echo ReactionTypeEmoji::HEAR_NO_EVIL;                  // 🙉
+echo ReactionTypeEmoji::UNICORN;                       // 🦄
+echo ReactionTypeEmoji::KISSING_FACE;                  // 😘
+echo ReactionTypeEmoji::PILL;                          // 💊
+echo ReactionTypeEmoji::SPEAK_NO_EVIL;                 // 🙊
+echo ReactionTypeEmoji::SMILING_FACE_WITH_SUNGLASSES;  // 😎
+echo ReactionTypeEmoji::ALIEN_MONSTER;                 // 👾
+echo ReactionTypeEmoji::SHRUGGING_MAN;                 // 🤷‍♂
+echo ReactionTypeEmoji::SHRUGGING_NEUTRAL;             // 🤷
+echo ReactionTypeEmoji::SHRUGGING_WOMAN;               // 🤷‍♀
+echo ReactionTypeEmoji::ENRAGED_FACE;                  // 😡
+```
+
+### Web Validation
+
+The framework provides a static method to
+[validate webapp data for third-party use](https://core.telegram.org/bots/webapps#validating-data-for-third-party-use).\
+This method [`validateWebAppDataForThirdParty`](https://nutgram.dev/docs/usage/web_validation.md#validating-data-for-third-party-use)
+accepts as third parameter a `publicKey` string, which can be one of the following:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+// Production (Nutgram::PUBLICKEY_PROD is the default value)
+Nutgram::validateWebAppDataForThirdParty('botid', 'data', Nutgram::PUBLICKEY_PROD);
+
+// Test environment
+Nutgram::validateWebAppDataForThirdParty('botid', 'data', Nutgram::PUBLICKEY_TEST);
+```
+
+## Enums
+
+To avoid remembering the exact string values of the Telegram Bot API enums,
+you can use the provided enums in the framework.
+
+Here is a list of enums you can find/use using Nutgram:
+
+### ParseMode
+
+**Available values**
+
+```php
+ParseMode::MARKDOWN
+ParseMode::MARKDOWN_LEGACY
+ParseMode::HTML
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: '<b>Hello</b> world',
+        parse_mode: ParseMode::HTML,
+    );
+});
+
+$bot->run();
+```
+
+### ChatAction
+
+**Available values**
+
+```php
+ChatAction::TYPING
+ChatAction::UPLOAD_PHOTO
+ChatAction::RECORD_VIDEO
+ChatAction::UPLOAD_VIDEO
+ChatAction::RECORD_VOICE
+ChatAction::UPLOAD_VOICE
+ChatAction::UPLOAD_DOCUMENT
+ChatAction::CHOOSE_STICKER
+ChatAction::FIND_LOCATION
+ChatAction::RECORD_VIDEO_NOTE
+ChatAction::UPLOAD_VIDEO_NOTE
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendChatAction(action: ChatAction::TYPING);
+});
+
+$bot->run();
+```
+
+### DiceEmoji
+
+**Available values**
+
+```php
+DiceEmoji::DICE
+DiceEmoji::DART
+DiceEmoji::BASKETBALL
+DiceEmoji::FOOTBALL
+DiceEmoji::SLOT
+DiceEmoji::BOWLING
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendDice(emoji: DiceEmoji::DICE);
+});
+
+$bot->run();
+```
+
+### ForumIconColor
+
+**Available values**
+
+```php
+ForumIconColor::BLUE
+ForumIconColor::YELLOW
+ForumIconColor::PURPLE
+ForumIconColor::GREEN
+ForumIconColor::RED
+ForumIconColor::ORANGE
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('create', function (Nutgram $bot) {
+    $bot->createForumTopic(
+        name: 'My Topic',
+        icon_color: ForumIconColor::BLUE,
+    );
+});
+
+$bot->run();
+```
+
+### MaskPositionPoint
+
+**Available values**
+
+```php
+MaskPositionPoint::FOREHEAD
+MaskPositionPoint::EYES
+MaskPositionPoint::MOUTH
+MaskPositionPoint::CHIN
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('edit', function (Nutgram $bot) {
+    $bot->setStickerMaskPosition(
+        sticker: 'sticker_id',
+        mask_position: new MaskPosition(
+            point: MaskPositionPoint::FOREHEAD,
+            x_shift: 0.5,
+            y_shift: 0.5,
+            scale: 1.0,
+        ),
+    );
+});
+
+$bot->run();
+```
+
+### StickerType
+
+**Available values**
+
+```php
+StickerType::REGULAR
+StickerType::MASK
+StickerType::CUSTOM_EMOJI
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('create', function (Nutgram $bot) {
+    $bot->createNewStickerSet(
+        name: 'my_sticker_pack',
+        title: 'MyStickerPack',
+        stickers: [
+            // ...
+        ],
+        sticker_type: StickerType::REGULAR,
+    );
+});
+
+$bot->run();
+```
+
+### StickerFormat
+
+**Available values**
+
+```php
+StickerFormat::STATIC
+StickerFormat::ANIMATED
+StickerFormat::VIDEO
+```
+
+**Usage example**
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Properties\ParseMode;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('create', function (Nutgram $bot) {
+    $bot->uploadStickerFile(
+        sticker: 'sticker_id',
+        sticker_format: StickerFormat::STATIC,
+    );
+});
+
+$bot->run();
+```
+
+### Other Enums
+
+For a complete list of enums, you can check the
+[Properties](https://github.com/nutgram/nutgram/tree/master/src/Telegram/Properties) folder
+in the source code.
+
+---
+
+# Extend
+
+The framework provides multiple ways to extends its functionalities.
+
+The `Nutgram` class and all its types (`BaseType` class) have the ability that makes
+it possible to add methods at runtime.
+
+### Usage
+
+You can add a new method using `macro`:
+
+```php
+Nutgram::macro('sendHelloMessage', function() {
+    return $this->sendMessage('Hello!');
+});
+
+Message::macro('pin', function() {
+    return $this->pinChatMessage($this->chat->id, $this->message_id);
+});
+
+$bot = new Nutgram('you telegram token here');
+$message = $bot->sendHelloMessage();
+$message->pin();
+```
+
+You can also add multiple methods in one go by using a `mixin` class.
+A mixin class contains methods that return callables.
+Each method from the mixin will be registered on the class.
+
+```php
+class CustomMethods {
+
+    public function sendHelloMessage() {
+        return function() {
+            return $this->sendMessage('Hello!');
+        };
+    }
+    
+    public function sendByeMessage() {
+        return function() {
+            return $this->sendMessage('Bye!');
+        };
+    }
+}
+
+Nutgram::mixin(new CustomMethods());
+
+$bot = new Nutgram('you telegram token here');
+$bot->sendHelloMessage();
+$bot->sendByeMessage();
+```
+
+---
+
+# Bulk Messenger
+
+> **Caution**: This feature is **experimental** and it may change in the future.
+
+Bulk Messenger is a tool that lets you automatically send Telegram Messages to a list of Chats.
+
+## Methods
+
+- `using(callable $action)` - Executes the given action with the current instance of the Bulk Messenger.\
+  Default:
+  ```php
+  function (Nutgram $bot, int|string $chatId): void {
+      $bot->sendMessage(...[...$this->opt, 'chat_id' => $chatId, 'text' => $this->text]);
+  };
+  ```
+- `setChats(array $chats)` - Sets the chats to send the message to.\
+  Default: `[]`
+- `setInterval(int $seconds)` - Sets the interval between each message.\
+  Default: `2`
+- `setText(string $text)` - Sets the text of the message.\
+  Default: `'Hello!'`
+- `setOpt(array $params)` - Sets the parameters of the message.\
+  Default: `[]`
+- `startAsync()` - Starts the sending process in the background.\
+  Supported OS: `Linux`, `MacOS`.
+- `startSync()` - Starts the sending process in the foreground.\
+  Supported OS: `Linux`, `Windows`, `MacOS`.
+
+## Usage
+
+```php
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$chats = [];
+
+// Using the default sendMessage method ***************************************
+
+// in scripts
+$bot->getBulkMessenger()
+    ->setChats($chats)
+    ->setText('Hello!')
+    ->setOpt([/* optional parameters */])
+    ->startSync()
+
+// inside handlers (polling)
+$bot->onCommand('start', function (Nutgram $bot) use ($chats) {
+    $bot->getBulkMessenger()
+        ->setChats($chats)
+        ->setText('Hello!')
+        ->setOpt([/* optional parameters */])
+        ->startAsync();
+});
+$bot->run();
+
+// Using a custom method ******************************************************
+
+// in scripts
+$bot->getBulkMessenger()
+    ->setChats($chats)
+    ->using(fn (Nutgram $bot, int $chatId) => $bot->sendDocument(document: $document, chat_id: $chatId))
+    ->startSync();
+
+// inside handlers (polling)
+$bot->onCommand('start', function (Nutgram $bot) use ($document, $chats) {
+    $bot->getBulkMessenger()
+        ->setChats($chats)
+        ->using(fn (Nutgram $bot, int $chatId) => $bot->sendDocument(document: $document, chat_id: $chatId))
+        ->startAsync();
+});
+$bot->run();
+
+```
+
+---
+
+# Web Validation
+
+Nutgram provides a simple way to validate the data received from a Login Widget or a Mini App.
+
+## Login Widget
+
+The Telegram [Login Widget](https://core.telegram.org/widgets/login) is a simple way to authorize users on your website.
+
+Nutgram provides the `validateLoginData` method to validate the data received from the widget.\
+If the data is valid, the method returns a
+[`LoginData`](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Web/LoginData.php) object,
+otherwise it throws an `InvalidDataException`.
+
+```php
+// $initData MUST BE a query string value like this: 
+// id=12345678&first_name=Mario&last_name=Super&username=SuperMario&photo_url=photourl&auth_date=1693264973&hash=1a2b3c4d5e6f
+
+// Tip: you can user the http_build_query to get the query string from an array via $_POST variable.
+
+try {
+	$loginData = $bot->validateLoginData($initData);
+	//$loginData->id
+	//$loginData->toArray()['id']
+} catch (InvalidDataException) {
+	echo 'Invalid data!';
+}
+```
+
+## Mini App
+
+With [Mini Apps](https://core.telegram.org/bots/webapps) developers can use JavaScript to create infinitely flexible interfaces
+that can be launched right inside Telegram — and can completely replace any website.
+
+### Validating data received via the Mini App
+
+Nutgram provides the `validateWebAppData` method to validate the data received from the Mini App.\
+If the data is valid, the method returns a
+[`WebAppData`](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Web/WebAppData.php) object,
+otherwise it throws an `InvalidDataException`.
+
+```php
+// $initData MUST BE a query string value like this: 
+// user=%7B%22id%22%3A12345678%2C%22first_name%22%3A%22Mario%22%2C%22last_name%22%3A%22Super%22%2C%22username%22%3A%22SuperMario%22%2C%22language_code%22%3A%22en%22%2C%22is_premium%22%3Atrue%2C%22allows_write_to_pm%22%3Atrue%7D&chat_instance=-123456789&chat_type=private&start_param=foo&auth_date=1693264973&hash=1a2b3c4d5e6f
+
+// how to get $initData from frontend (example): 
+// $initData = $_GET['initData'] or $_POST['initData'];
+// initData is an example key name provided by frontend
+
+try {
+	$webappData = $bot->validateWebAppData($initData);
+	//$webappData->user->id
+	//$webappData->toArray()['user']['id']
+} catch (InvalidDataException) {
+	echo 'Invalid data!';
+}
+```
+
+### Validating data for Third-Party Use
+
+Nutgram provides the `validateWebAppDataForThirdParty` method to validate the data received from the Mini App
+for third-party use. This method can validate the data without requiring access to your bot's token.
+
+Simply provide them with your `bot_id` and the data from the `Telegram.WebApp.initData` field.\
+If the data is valid, the method returns a
+[`WebAppData`](https://github.com/nutgram/nutgram/blob/master/src/Telegram/Web/WebAppData.php) object,
+otherwise it throws an `InvalidDataException`.
+
+```php
+// $initData MUST BE a query string value like this: 
+// user=%7B%22id%22%3A12345678%2C%22first_name%22%3A%22Mario%22%2C%22last_name%22%3A%22Super%22%2C%22username%22%3A%22SuperMario%22%2C%22language_code%22%3A%22en%22%2C%22is_premium%22%3Atrue%2C%22allows_write_to_pm%22%3Atrue%7D&chat_instance=-123456789&chat_type=private&start_param=foo&auth_date=1693264973&hash=1a2b3c4d5e6f
+
+// how to get $initData from frontend (example): 
+// $initData = $_GET['initData'] or $_POST['initData'];
+// initData is an example key name provided by frontend
+
+try {
+	$webappData = Nutgram::validateWebAppDataForThirdParty(123456789, $initData);
+	//$webappData->user->id
+	//$webappData->toArray()['user']['id']
+} catch (InvalidDataException) {
+	echo 'Invalid data!';
+}
+```
+
+---
+
+# Handling Exceptions
+
+Exceptions are a common part of programming.
+Normally, when an exception is raised, the program will crash.
+
+In Nutgram, exceptions can be categorized into two main types:
+
+- **Exceptions**: These are exceptions that originate from your code.
+- **Telegram API Errors**: These are errors that come from the Telegram Bot API.
+
+## Software Exceptions
+
+Software exceptions are errors that occur within your own code.
+
+To handle these exceptions, you can use a try/catch block or Nutgram's onException handler.
+
+### `onException` handler (generic)
+
+The `onException` handler can be used to catch any exceptions that are not handled elsewhere in your code.
+If defined, this handler will be triggered when an exception occurs within any other handler,
+passing the $exception as the second argument.
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use Throwable;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// define some handlers ...
+
+// and exception is thrown...
+$bot->onMessage(function (Nutgram $bot) {
+    // do stuff
+    throw new Exception('Oh no!');
+});
+
+// ... and passed to the exception handler
+$bot->onException(function (Nutgram $bot, Throwable $exception) {
+    echo $exception->getMessage(); // Oh no!
+    $bot->sendMessage('Whoops!');
+});
+
+$bot->run();
+```
+
+### `onException` handler (explicit)
+
+The `onException` handler also allows you to specify different callbacks based on the type of exception being thrown:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use Exception;
+use InvalidArgumentException;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+// and exception is thrown...
+$bot->onMessage(function (Nutgram $bot) {
+    if (random_int(0, 1)) {    
+        throw new InvalidArgumentException();
+    }
+    throw new Exception('Oh no!');
+});
+
+$bot->onException(InvalidArgumentException::class, function (Nutgram $bot, InvalidArgumentException $exception) {
+    // your code here
+});
+
+$bot->onException(Exception::class, function (Nutgram $bot, Exception $exception) {
+    // your code here
+});
+
+$bot->run();
+```
+
+## Telegram API Errors
+
+A Telegram API error occur when the Telegram Bot API returns an error.
+
+These errors can be handled using `try/catch` blocks or the `onApiError` handler.
+
+### `try/catch`
+
+You can also use a `try/catch` block to catch Telegram API errors.
+
+```php showLineNumbers
+$bot = new Nutgram('token');
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    try {
+        $post = $bot->sendMessage('Hello', chat_id: 123456);
+        echo gettype($post).PHP_EOL;
+    } catch (Throwable $e){
+        echo '[try] '.$e::class. ' => ' . $e->getMessage().PHP_EOL;
+    }
+});
+
+$bot->run();
+```
+
+**Example Output:**
+
+> line 8: \[try] SergiX44\Nutgram\Telegram\Exceptions\TelegramException => Forbidden: bot was blocked by the user
+
+### `try/catch` + `registerApiException`
+
+You can register a custom exception class to be thrown when a specific pattern is detected in the error message:
+
+```php
+class BotBlocked extends ApiException
+{
+    public static ?string $pattern = '.*bot was blocked.*';
+}
+```
+
+```php showLineNumbers
+$bot = new Nutgram('token');
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    try {
+        $post = $bot->sendMessage('Hello', chat_id: 123456);
+        echo gettype($post).PHP_EOL;
+    } catch (Throwable $e){
+        echo '[try] '.$e::class. ' => ' . $e->getMessage().PHP_EOL;
+    }
+});
+
+$bot->registerApiException(BotBlocked::class);
+
+$bot->run();
+```
+
+**Example Output:**
+
+> line 8: \[try] App\BotBlocked => Forbidden: bot was blocked by the user
+
+As default, the ApiException class will throw when invoked, but you can also override this behaviour:
+
+```php
+class UserDeactivatedException extends ApiException
+{
+    public static ?string $pattern = '.*deactivated.*';
+
+    public function __invoke(Nutgram $bot, TelegramException $e)
+    {
+        // override this method to change the default behaviour:
+        throw new static($e->getMessage(), $e->getCode(), $e);
+    }
+}
+```
+
+### `onApiError` handler
+
+The `onApiError` handler allows you to handle Telegram API errors globally.
+
+```php showLineNumbers
+$bot = new Nutgram('token');
+
+$bot->onCommand('start', function (Nutgram $bot) {
+    $post = $bot->sendMessage('Hello', chat_id: 123456);
+    echo gettype($post).PHP_EOL;
+});
+
+$bot->onApiError(function (Nutgram $bot, TelegramException $e) {
+    echo '[onApiError] '.$e::class. ' => ' . $e->getMessage().PHP_EOL;
+});
+
+$bot->run();
+```
+
+**Example Output:**
+
+> line 9: \[onApiError] SergiX44\Nutgram\Telegram\Exceptions\TelegramException => Forbidden: bot was blocked by the user\
+> line 5: NULL
+
+Like the onException, the handler support a regex matching the text returned by the telegram api:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Exceptions\TelegramException;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    $bot->sendMessage(
+        text: 'Invalid call!',
+        chat_id: null,
+    );
+});
+
+$bot->onApiError('chat not found', function (Nutgram $bot, TelegramException $exception) {
+    //
+});
+
+
+$bot->onApiError('user(.*)deactivated', function (Nutgram $bot, TelegramException $exception) {
+    //
+});
+
+$bot->run();
+```
+
+### `TelegramException` methods
+
+The `TelegramException` class has some useful methods to get more information about the error:
+
+```php
+use SergiX44\Nutgram\Nutgram;
+use SergiX44\Nutgram\Telegram\Exceptions\TelegramException;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onMessage(function (Nutgram $bot) {
+    foreach(range(1,200) as $i){
+        $bot->sendMessage('Too many calls!');
+    }
+});
+
+$bot->onApiError(function (Nutgram $bot, TelegramException $exception) {
+    echo $exception->getMessage(); // Too Many Requests: retry after 14
+    echo $exception->getCode(); // 429
+    echo $exception->getParameters(); // ['retry_after' => 14]
+    echo $exception->getParameter('retry_after'); // 14
+    echo $exception->hasParameter('retry_after'); // true
+});
+
+$bot->run();
+```
+
+---
+
+# Introduction
+
+The framework supports some automatic mocking features that allows you to easily create unit tests for your application.
+Given the framework-agnostic nature, you are free to use the test library you want (PHPUnit, PEST, etc), in the examples shown PHPUnit will be used.
+
+The framework can be instantiated as a `Fake` instance, all the requests to the Telegram API are stored inside a history, and a mocked response is generated accordingly.
+In this way, you can test your business logic, without having to interact at all with the Telegram API.
+
+## Getting a `Fake` instance
+
+> **Tip**: If you are using Laravel, checkout the section in the [Laravel Integration page](https://nutgram.dev/docs/configuration/laravel.md#testing) to see
+> how to get automatically the fake instance!
+
+How to get a `fake` instance:
+
+```php
+use PHPUnit\Framework\TestCase;
+use SergiX44\Nutgram\Nutgram;
+
+class BotTest extends TestCase
+{
+    public function test_retrieve_mocked_instance(): void
+    {
+        $bot = Nutgram::fake();
+        
+        // ...
+    }
+}
+```
+
+The `$bot` instance tho, is a clean one with no handlers/middleware registered, so you should have somewhere a method
+that register them, for example:
+
+```php
+use PHPUnit\Framework\TestCase;
+use SergiX44\Nutgram\Testing\FakeNutgram;
+use SergiX44\Nutgram\Nutgram;
+
+class BotTest extends TestCase
+{
+    private FakeNutgram $bot;
+    
+    public function setUp(): void 
+    {
+        $this->bot = Nutgram::fake();
+        
+        // your custom method to register handlers
+        $this->bootInstance($this->bot);
+        
+        /*
+         * Example:
+         * 
+         * $this->bot->onCommand('hello', function (Nutgram $bot) {
+         *     $bot->sendMessage('Hello!');
+         * });
+         */
+    }
+
+
+    public function test_retrieve_mocked_instance(): void
+    {
+        // define assertions
+        $this->bot
+            ->hearText('/hello')
+            ->reply()
+            ->assertReplyText('Hello!');
+    }
+}
+```
+
+## Base Methods
+
+### `reply()`
+
+Executes run a mocked update (and mocked responses) though the bot handlers.
+It should be called after the ["will" methods](https://nutgram.dev/docs/testing/mocking.md) and ["hears" methods](https://nutgram.dev/docs/testing/hearing.md).
+
+It's like calling the `->run()` method, that also prepare the instance for further assertions and tests.
+
+### `dump()`, `dd()`
+
+To be used wil debugging, it will dump the request generated by the bot. `dump` will output to console, while the `dd`
+will also halt the execution.
+
+### `clearCache()`
+
+It empties all the internal caches.
+
+### `getRequestHistory()`
+
+Returns an associative array with the request generated  by the bot, and the mocked response.
+
+### `setCommonUser(User $user)`
+
+Sets a common user that will be used in all the mocked updates.
+
+### `setCommonChat(Chat $chat)`
+
+Sets a common chat that will be used in all the mocked updates.
+
+---
+
+# Hearing updates
+
+## Overview
+
+After you have configured your first testcase, to test your handlers you have to define which update it will process.
+To do that, the framework gives you some methods to automatically generate incoming updates.
+
+### Example
+
+We assume that the `$this->bot` is loaded as mentioned on the [Introduction](https://nutgram.dev/docs/testing/introduction.md) page.
+
+**Test**
+
+```php
+$this->bot
+     ->hearText('/foo')
+     ->reply();
+```
+
+**Triggered Handler**
+
+```php
+$bot->onCommand('foo', function (Nutgram $bot) {
+    // this handler will be called
+});
+```
+
+## Available Methods
+
+- [`hearUpdate()`](#hearupdate)
+- [`hearUpdateType()`](#hearupdatetype)
+- [`hearMessage()`](#hearmessage)
+
+* [`hearText()`](#heartext)
+* [`hearCallbackQueryData()`](#hearcallbackquerydata)
+
+### hearUpdate
+
+The `hearUpdate` hears an outcoming `Update` object.
+
+```php
+->hearUpdate(new Update());
+```
+
+### hearUpdateType
+
+The `hearUpdateType` hears an outcoming `Update` subtype array.
+The `partialAttributes` and `fillNullableFields` parameters are optionals.
+
+```php
+->hearUpdateType(UpdateTypes::MESSAGE, partialAttributes: ['text' => '/foo'], fillNullableFields: false);
+```
+
+### hearMessage
+
+The `hearMessage` hears an outcoming `Message` array.
+
+```php
+->hearMessage(['text' => 'foo']);
+```
+
+### hearText
+
+The `hearText` hears an outcoming `Message` text.
+
+```php
+->hearText('foo');
+```
+
+### hearCallbackQueryData
+
+The `hearCallbackQueryData` hears an outcoming `CallbackQuery` data.
+
+```php
+->hearCallbackQueryData('baz');
+```
+
+---
+
+# Mock incoming responses
+
+## Overview
+
+After you have configured your hearing method, to test a custom response from Telegram
+you have to mock the received data.
+To do that, the framework gives you some methods to automatically generate incoming responses.
+
+### Example
+
+We assume that the `$this->bot` is loaded as mentioned on the [Introduction](https://nutgram.dev/docs/testing/introduction.md) page.
+
+**Test**
+
+```php
+$this->bot
+     ->hearText('dice')
+     ->willReceivePartial(['dice' => ['emoji' => '🎲', 'value' => 4]])
+     ->reply()
+     ->assertReplyMessage(['dice' => ['emoji' => '🎲', 'value' => 4]]);
+```
+
+**Handler**
+
+```php
+$bot->onText('dice', function (Nutgram $bot) {
+    $bot->sendDice(['emoji' => Emojis::DICE]);
+});
+```
+
+## Available Methods
+
+- [`willReceive()`](#willreceive)
+- [`willReceivePartial()`](#willreceivepartial)
+- [`willStartConversation()`](#willstartconversation)
+
+* [`withoutMiddleware()`](#withoutmiddleware)
+* [`overrideMiddleware()`](#overridemiddleware)
+
+### willReceive
+
+The `willReceive` will mock an entire response.
+The `ok` parameter is optional.
+
+```php
+->willReceive([
+    'message_id' => 1234,
+    'date' => 1647284950,
+    'from' => [
+        'id' => 123456789,
+        'is_bot' => true,
+        'username' => 'nutgrambot',
+        'first_name' => 'nutgrambot',
+    ],
+    'chat' => [
+        'id' => 12345,
+        'type' => 'private',
+        'username' => 'nutgram',
+        'first_name' => 'foo',
+        'last_name' => 'bar',
+    ],
+    'dice' => [
+        'emoji' => '🎲', 
+        'value' => 4
+    ]
+], ok: true);
+```
+
+### willReceivePartial
+
+The `willReceivePartial` will mock a partial response.
+The `ok` parameter is optional.
+
+```php
+->willReceivePartial([
+    'dice' => [
+        'emoji' => '🎲', 
+        'value' => 4
+    ]
+], ok: true);
+```
+
+### willStartConversation
+
+The `willStartConversation` will cache `userId` and `chatId`.\
+Useful when used with [`assertActiveConversation`](https://nutgram.dev/docs/testing/asserting.md#assertactiveconversation)
+and [`assertNoConversation`](https://nutgram.dev/docs/testing/asserting.md#assertnoconversation).\
+The `remember` parameter is optional.
+
+```php
+->willStartConversation(remember: true);
+```
+
+### withoutMiddleware
+
+The `withoutMiddleware` will remove the listed middlewares from the global middleware list.
+
+```php
+->withoutMiddleware([FooMiddleware::class]);
+```
+
+### overridemiddleware
+
+The `overridemiddleware` will override the global middleware list with the listed middlewares.
+
+```php
+->overridemiddleware([BarMiddleware::class]);
+```
+
+---
+
+# Available Assertions
+
+## Overview
+
+The assertions are the ones that perform the checks to ensure that things are going as planned.
+
+> **Caution**: The assertions must be called after the `reply()` method!
+
+### Example
+
+We assume that the `$this->bot` is loaded as mentioned on the [Introduction](https://nutgram.dev/docs/testing/introduction.md) page.
+
+**Test**
+
+```php
+$this->bot
+     ->hearText('foo')
+     ->reply()
+     ->assertReplyText('bar');
+```
+
+**Handler**
+
+```php
+$bot->onText('foo', function (Nutgram $bot) {
+    $bot->sendMessage('bar');
+});
+```
+
+## Available Assertions
+
+- [`assertRaw()`](#assertraw)
+- [`assertCalled()`](#assertcalled)
+- [`assertReply()`](#assertreply)
+- [`assertReplyMessage()`](#assertreplymessage)
+- [`assertReplyText()`](#assertreplytext)
+
+* [`assertActiveConversation()`](#assertactiveconversation)
+* [`assertNoConversation()`](#assertnoconversation)
+* [`assertNoReply()`](#assertnoreply)
+* [`assertSequence()`](#assertsequence)
+
+### assertRaw
+
+The `assertRaw()` method allows you to perform custom assertions on outgoing Telegram API requests and their responses.
+
+The callback receives two objects:
+
+- **`RequestData`**: Inspect request parameters, headers, and uploaded files.
+- **`ResponseData`**: Inspect response data, status, and errors.
+
+#### Usage
+
+You can either return a boolean or use assertions directly without returning a value.
+
+```php
+// Using a boolean return
+->assertRaw(function (RequestData $request, ResponseData $response): bool {
+    return $request->get('chat_id') === 123;
+});
+
+// Using assertions
+->assertRaw(function (RequestData $request, ResponseData $response): void {
+    expect($request->get('chat_id'))->toBe(123);
+    expect($request->get('text'))->toBe('Hello!');
+    expect($response->isOk())->toBeTrue();
+});
+```
+
+#### Available Methods
+
+| Object         | Methods                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `RequestData`  | `get()`, `getRaw()`, `has()`, `missing()`, `file()`, `header()`, `hasHeader()`, `isMultipart()`, `method()` |
+| `ResponseData` | `get()`, `has()`, `missing()`, `isOk()`, `error()`                                                          |
+
+Both objects support **dot notation** for accessing nested data.
+
+**⚠️ Caution!** See the [Asserting files](#asserting-files) section to assert files sent with multi-part requests.
+
+### assertCalled
+
+The `assertCalled` asserts the given method name is called one time.
+The `times` parameter is optional.
+
+```php
+->assertCalled('sendMessage', times: 1);
+```
+
+### assertReply
+
+The `assertReply` asserts the given method name is called in the index history.
+The `expected` and `index` parameters are optionals.
+
+```php
+->assertReply('sendMessage', expected: ['text' => 'foo'], index: 0);
+```
+
+**⚠️ Caution!** See the [Asserting files](#asserting-files) section to assert files sent with multi-part requests.
+
+**Test**
+
+```php
+$this
+    ->bot
+    ->hearText('foo')
+    ->reply()
+    ->assertReply('sendMessage', ['text' => 'bar'], 0);
+    ->assertReply('sendMessage', ['text' => 'baz'], 1);
+```
+
+**Handler**
+
+```php
+$bot->onText('foo', function (Nutgram $bot) {
+    $bot->sendMessage('bar');
+    $bot->sendMessage('baz');
+});
+```
+
+### assertReplyMessage
+
+The `assertReplyMessage` asserts the given data exists in the `message` attribute.
+The `index` and `forceMethod` parameters are optionals.
+
+```php
+->assertReplyMessage(['text' => 'bar'], index: 0, forceMethod:'sendMessage');
+```
+
+**⚠️ Caution!** See the [Asserting files](#asserting-files) section to assert files sent with multi-part requests.
+
+### assertReplyText
+
+The `assertReplyText` asserts the given value is equal to the `message->text` attribute.
+The `index` parameter is optional.
+
+```php
+->assertReplyText('bar', index: 0);
+```
+
+### assertActiveConversation
+
+The `assertActiveConversation` asserts there is an active conversation.
+The parameters `userId` and `chatId` are optionals.
+
+```php
+->assertActiveConversation(userId: 123 , chatId: 321);
+```
+
+> **Caution**: You must use the `willStartConversation()` method to use this assertion without parameters.
+
+### assertNoConversation
+
+The `assertNoConversation` asserts there is no active conversation.
+The parameters `userId` and `chatId` are optionals.
+
+```php
+->assertNoConversation(userId: 123 , chatId: 321);
+```
+
+> **Caution**: You must use the `willStartConversation()` method to use this assertion without parameters.
+
+### assertNoReply
+
+The `assertNoReply` asserts there is no reply.
+
+```php
+->assertNoReply();
+```
+
+### assertSequence
+
+The `assertSequence` asserts the given method names are called in the index history.
+
+```php
+->assertSequence(
+    fn (FakeNutgram $x) => $x->assertReplyText('foo'), // index: 0
+    fn (FakeNutgram $x) => $x->assertReplyText('bar'), // index: 1
+    fn (FakeNutgram $x) => $x->assertReplyText('baz'), // index: 2
+);
+```
+
+## Asserting files
+
+When you send a file **as resource** via the following methods:
+`sendPhoto`, `sendAudio`, `sendDocument`, `sendVideo`, `sendAnimation`, `sendVoice`, `sendVideoNote` or `sendSticker`,
+Nutgram will use a multi-part request.
+
+With a multi-part request, the assertions [`assertRaw`](#assertraw), [`assertReply`](#assertreply),
+[`assertReplyMessage`](#assertreplymessage) will have an [`OutgoingResource`](#outgoingresource) object instead of a `resource`
+in the field containing the file.
+
+### Example
+
+To assert files you must use the `assertRaw` assertion,
+see the example below:
+
+**Test**
+
+```php
+$this
+    ->bot
+    ->hearText('foo')
+    ->reply()
+    ->assertReply('sendDocument', [
+        //'document' => ??? We can't assert `document` field here because is an OutgoingResource
+        'caption' => 'my caption',
+        'parse_mode' => ParseMode::HTML,
+    ])
+    ->assertRaw(function (RequestData $request) {
+        /** @var OutgoingResource $document */
+        $document = $request->file('document');
+    
+        //check size
+        return $document->getSize() <= 123456;
+    });
+```
+
+**Handler**
+
+```php
+$bot->onText('foo', function (Nutgram $bot) {
+    $file = fopen('image.jpg', 'r');
+    $bot->sendDocument(
+        document: InputFile::make(file, 'name.jpg'),
+        caption: 'my caption',
+        parse_mode: ParseMode::HTML,
+    ]);
+    fclose($file);
+});
+```
+
+### OutgoingResource
+
+This object is a wrapper from an outgoing resource and provide the following methods:
+
+| Method        | Type              | Description                     |
+| :------------ | :---------------- | :------------------------------ |
+| `getName()`   | `?string`         | Returns the file name.          |
+| `getMime()`   | `string`          | Returns the MIME content type.  |
+| `getSize()`   | `?int`            | Returns the file size in bytes. |
+| `getStream()` | `StreamInterface` | Returns the resource.           |
+
+---
+
+# Examples
+
+This page contains some examples of how to use the testing framework.
+
+We assume that the `$bot` is loaded as mentioned on the [Introduction](https://nutgram.dev/docs/testing/introduction.md) page.
+
+## Send a message
+
+**Test**
+
+```php
+$bot->hearText('/start')
+    ->reply()
+    ->assertReplyText('Hello World!');
+```
+
+**Handler**
+
+```php
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage('Hello World!');
+});
+```
+
+## Send multiple messages
+
+**Test**
+
+```php
+$bot->hearText('/start')
+    ->reply()
+    ->assertSequence(
+        fn (FakeNutgram $x) => $x->assertReplyText('foo'),
+        fn (FakeNutgram $x) => $x->assertReplyText('bar'),
+    );
+```
+
+**Handler**
+
+```php
+$bot->onCommand('start', function (Nutgram $bot) {
+    $bot->sendMessage('foo');
+    $bot->sendMessage('bar');
+});
+```
+
+## Remove a keyboard
+
+**Test**
+
+```php
+$bot->hearText('/remove_keyboard')
+    ->reply()
+    ->assertReplyMessage([
+        'text' => 'Removing keyboard...',
+        'reply_markup' => new ReplyKeyboardRemove(true),
+    ])
+    ->assertCalled('deleteMessage');
+```
+
+**Handler**
+
+```php
+$bot->onCommand('remove_keyboard', function (Nutgram $bot) {
+    $message = $bot->sendMessage(
+        text: 'Removing keyboard...',
+        reply_markup: new ReplyKeyboardRemove(true),
+    );
+    $message->delete();
+});
+```
+
+## OnlyDev Middleware
+
+**Test**
+
+```php title="unable to get stats"
+$bot->onCommand('stats', function (Nutgram $bot) {
+    $bot->sendMessage('Sensitive data');
+})->middleware(OnlyDev::class);
+
+$bot->hearText('/stats')
+    ->reply()
+    ->assertNoReply();
+```
+
+```php title="able to get stats"
+$bot->onCommand('stats', function (Nutgram $bot) {
+    $bot->sendMessage('Sensitive data');
+})->middleware(OnlyDev::class);
+
+$bot->setCommonUser(User::make(123456789, false, 'John'))      // needed to not get a random user id
+    ->setCommonChat(Chat::make(123456789, ChatType::PRIVATE))  // needed to not get a random user id
+    ->hearText('/stats')
+    ->reply()
+    ->assertReplyText('Sensitive data');
+```
+
+**Handler**
+
+```php
+class OnlyDev
+{
+    public function __invoke(Nutgram $bot, $next): void
+    {
+        if ($bot->user()?->id !== 123456789) {
+            return;
+        }
+
+        $next($bot);
+    }
+}
+```
+
+## Feedback Conversation
+
+**Test**
+
+```php title="send feedback"
+// first step
+$bot->willStartConversation()
+    ->hearText('/feedback')
+    ->reply()
+    ->assertReplyMessage([
+        'text' => 'Send your feedback',
+        'reply_markup' => new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel'),
+        ),
+    ])
+    ->assertActiveConversation();
+
+// second step
+$bot->hearText('this is a feedback')
+    ->reply()
+    ->assertReplyText('Thanks for your feedback!')
+    ->assertNoConversation();
+```
+
+```php title="cancel feedback"
+// first step
+$bot->willStartConversation()
+    ->hearText('/feedback')
+    ->reply()
+    ->assertReplyMessage([
+        'text' => 'Send your feedback',
+        'reply_markup' => new InlineKeyboardMarkup()->addRow(
+            new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel'),
+        ),
+    ])
+    ->assertActiveConversation();
+
+// second step
+$bot->hearCallbackQueryData('feedback.cancel')
+    ->reply()
+    ->assertReplyText('Feedback cancelled')
+    ->assertCalled('answerCallbackQuery')
+    ->assertNoConversation();
+```
+
+**Conversation**
+
+```php title="Bot.php"
+$bot->onCommand('feedback', FeedbackConversation::class);
+```
+
+```php title="FeedbackConversation.php"
+class FeedbackConversation extends Conversation
+{
+    public function start(Nutgram $bot): void
+    {
+        // ask for feedback
+        $bot->sendMessage(
+            text: 'Send your feedback',
+            reply_markup: new InlineKeyboardMarkup()->addRow(
+                new InlineKeyboardButton('Cancel', callback_data: 'feedback.cancel')
+            ),
+        );
+
+        // wait for the user to send feedback
+        $this->next('getFeedback');
+    }
+
+    public function getFeedback(Nutgram $bot): void
+    {
+        //handle cancel button
+        if ($bot->callbackQuery()?->data === 'feedback.cancel') {
+            $bot->sendMessage('Feedback cancelled');
+            $bot->answerCallbackQuery();
+
+            //close conversation
+            $this->end();
+            return;
+        }
+
+        //get the input
+        $feedback = $bot->message()?->text;
+
+        //check valid input
+        if ($feedback === null) {
+            $bot->sendMessage('Invalid input, please send your feedback again');
+            $this->start($bot);
+            return;
+        }
+
+        //save the feedback
+        // TODO: save $feedback to database
+
+        // thanks the user
+        $bot->sendMessage('Thanks for your feedback!');
+
+        //close conversation
+        $this->end();
+    }
+}
+```
+
+---
+
+# From 4.x to 5.x
+
+> Estimated Upgrade Time: 2 Hours
+
+## Updating dependencies
+
+> Likelihood Of Impact: High
+
+### PHP 8.4.0 required
+
+Nutgram now requires PHP 8.4.0 or greater.
+
+---
+
+## Configuration
+
+**Likelihood Of Impact: Low**
+
+### Removal of `botId` from `Configuration`
+
+The `botId` property has been removed from the `Configuration` class.
+Since the bot ID is always reliably derivable from the token, maintaining a separate, overridable configuration value introduced unnecessary complexity and the potential for inconsistent state between the configured ID and the actual token.
+
+If you were instantiating `Configuration` and passing a `botId` argument, you should remove it:
+
+```php
+// Before...
+$config = new Configuration(
+    botId: 123456789,
+    botName: 'my_bot',
+);
+
+// After...
+$config = new Configuration(
+    botName: 'my_bot',
+);
+```
+
+### Retrieving the Bot ID
+
+No changes are required when retrieving the bot ID. `Nutgram::getBotId()` continues to work as before and now always returns the ID parsed from the token:
+
+```php
+$bot->getBotId(); // (int) 123456789
+```
+
+---
+
+## Registering Commands via OOP
+
+> Likelihood Of Impact: High
+
+### Removed the `registerCommand` method
+
+This method has been removed in favor of the `$bot->onCommand()` method.
+
+```diff
+- $bot->registerCommand(StartCommand::class);
++ $bot->onCommand('start', StartCommand::class);
+```
+
+### The `Command` class is now an interface
+
+This makes possible to use the **dependency injection**.
+
+**Nutgram 4.x**
+
+```php
+// 1. create a command class like "StartCommand.php":
+
+use SergiX44\Nutgram\Handlers\Type\Command;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand extends Command
+{
+    protected string $command = 'start';
+
+    protected ?string $description = 'A lovely start command';
+
+    public function handle(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+
+$bot->registerCommand(StartCommand::class);
+```
+
+**Nutgram 5.x**
+
+```php
+// 1. create a command class like "StartCommand.php":
+
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command
+{
+    public function description(): string|array
+    {
+        return 'A lovely start command';
+    }
+
+    public function __invoke(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+}
+
+// 2. Register StartCommand inside Nutgram
+
+$bot->onCommand('start', StartCommand::class);
+```
+
+### Localization and Scopes support
+
+**Description in multiple languages**\
+You can provide a description in multiple languages.
+
+**`WithScope` interface**\
+To use command scopes you need to implement the `WithScope` interface.
+
+```php
+// 1. create a command class like "StartCommand.php":
+
+use SergiX44\Nutgram\Handlers\Type\Command\Command;
+use SergiX44\Nutgram\Handlers\Type\Command\WithScopes;
+use SergiX44\Nutgram\Nutgram;
+
+class StartCommand implements Command, WithScopes
+{
+    public function description(): string|array
+    {
+        return [
+            '*' => 'Description in default language',
+            'es' => 'Description in Spanish',
+            'de' => 'Description in German',
+            'it' => 'Description in Italian',
+        ];
+    }
+
+    public function __invoke(Nutgram $bot): void
+    {
+        $bot->sendMessage('Hello there!');
+    }
+
+    public function scopes(): array
+    {
+        return [
+            new BotCommandScopeAllPrivateChats,
+        ];
+    }
+}
+```
+
+### Removed `isHidden` method
+
+If you want to "hide" a command, simply don't implement the `Command` interface
+and don't call the `description` method after the `onCommand` method.
+
+---
+
+## File handling
+
+> Likelihood Of Impact: Low
+
+### InputFile
+
+The `resource` parameter of the `InputFile` constructor has been changed to `stream`.
+
+```diff
+  $file = InputFile::make(
+-    resource: fopen('php://temp', 'rb'),
++    stream: fopen('php://temp', 'rb'),
+     filename: 'sticker.png',
+  );
+```
+
+### OutgoingResource
+
+The `getTmpResource` method has been removed in favor of the new `getStream` method.\
+The `getType` method has been removed in favor of the new `getMime` method.\
+The `getError` method has been removed.
+
+### Progress Handling
+
+The `Progress` class has been simplified by unifying upload and download tracking.
+The new `ProgressType` enum identifies the operation, while shared properties and methods handle progress consistently.
+
+```php
+// Before
+->withProgress(function (Progress $progress) {
+    $progress->downloadedBytes;      // or $progress->uploadedBytes;
+    $progress->totalDownloadBytes;   // or $progress->totalUploadBytes;
+    $progress->downloadPercentage(); // or $progress->uploadPercentage();
+});
+
+// After
+->withProgress(function (Progress $progress) {
+    $progress->currentBytes;
+    $progress->totalBytes;
+    $progress->percentage();
+    $progress->type; // ProgressType::Download or ProgressType::Upload
+});
+```
+
+---
+
+## Bot API
+
+> Likelihood Of Impact: High
+
+### Changed the return type of the `getChat` method
+
+The `getChat` method now returns a `ChatFullInfo` object instead of a `Chat` object.
+
+### `MaybeInaccessibleMessage` support
+
+- The type of the `message` property of the `CallbackQuery` object has been changed from `Message` to `MaybeInaccessibleMessage`.
+- The type of the `pinned_message` property of the `Message` object has been changed from `Message` to `MaybeInaccessibleMessage`.
+- The type of the `poll_message` property of the `PollOptionAdded` object has been changed from `Message` to `MaybeInaccessibleMessage`.
+- The type of the `poll_message` property of the `PollOptionDeleted` object has been changed from `Message` to `MaybeInaccessibleMessage`.
+
+---
+
+## Special Handlers
+
+> Likelihood Of Impact: Low
+
+Special handler registration methods now return `void` instead of a `Handler` instance.
+
+This affects methods such as `fallback()`, `fallbackOn()`, `onException()`, `onApiError()`, `registerApiException()`, `beforeApiRequest()`, and other special handlers.
+
+**Example:**
+
+```php
+// Before
+$handler = $bot->onException(function ($bot, $exception) {
+    // Handle exception
+});
+
+// After
+$bot->onException(function ($bot, $exception) {
+    // Handle exception
+});
+```
+
+If your code relies on the returned `Handler` instance, you must update it accordingly. Otherwise, no changes are required.
+
+---
+
+## Removed `make` method from Telegram Types
+
+The `make` method has been removed from **all Telegram types**.\
+Instead, you can use the `new` operator to create a new instance.
+
+```diff
+- $content = InputTextMessageContent::make('Hello there!');
++ $content = new InputTextMessageContent('Hello there!');
+```
+
+---
+
+## Removed deprecations
+
+> Likelihood Of Impact: Low
+
+### Classes removed
+
+- KeyboardButtonRequestUser
+- UserShared
+
+### Parameters removed
+
+- `createNewStickerSet()`\
+  sticker\_format
+
+### Fields removed
+
+- `InlineQueryResultArticle`\
+  hide\_url
+- `InlineTextMessageContent`\
+  disable\_web\_page\_preview
+- `KeyboardButton`\
+  request\_user
+- `Message`\
+  forward\_from, forward\_from\_chat, forward\_from\_message\_id, forward\_signature, forward\_sender\_name, forward\_date, user\_shared
+- `UsersShared`\
+  user\_ids
+- `StickerSet`\
+  is\_animated, is\_video
+
+---
+
+## Conversation class
+
+> Likelihood Of Impact: High
+
+### Changed `begin()` method signature
+
+Added a new `threadId` parameter to the `begin()` method before the `data` parameter.\
+If you are using named parameters, you can skip this change.
+
+```diff
+- ServerConversation::begin($bot, 123, 456, ['foo' => 'bar']);
++ ServerConversation::begin($bot, 123, 456, null, ['foo' => 'bar']);
+```
+
+### Removed `beginThread` method
+
+The `beginThread()` method has been removed from the `Conversation` class.\
+Use the `begin()` method instead.
+
+```diff
+- ServerConversation::beginThread($bot, 123, 456, 789);
++ ServerConversation::begin($bot, 123, 456, 789);
+```
+
+### Removed `getChatId` and `getUserId` methods
+
+The `getChatId` and `getUserId` methods have been removed from the `Conversation` class.\
+You can now safely remove them from your code or you can explicitly use the `$bot->chatId()` and `$bot->userId()` methods instead.
+
+```php
+ServerConversation::begin($bot, 123, 456);
+```
+
+```diff
+  class ServerConversation extends Conversation
+  {
+      public function start(Nutgram $bot): void
+      {
+-         $bot->sendMessage('First step', chat_id: $this->getChatId());
++         $bot->sendMessage('First step');
+          $this->next('secondStep');
+      }
+
+      public function secondStep(Nutgram $bot): void
+      {
+          $bot->sendMessage('Second step');
+          $this->end();
+      }
+  }
+```
+
+---
+
+## Changed `Webhook` signature
+
+> Likelihood Of Impact: High
+
+The parameters of the `Webhook` constructor have been flipped.\
+You can now remove the named parameter.
+
+```diff
+  use SergiX44\Nutgram\Nutgram;
+
+  $bot = new Nutgram($_ENV['TOKEN']);
+
+- $webhook = new Webhook(secretToken: 'your-secret-token');
++ $webhook = new Webhook('your-secret-token');
+  $webhook->setSafeMode(true);
+
+  $bot->setRunningMode($webhook);
+```
+
+---
+
+## Renamed `deepLink` function
+
+> Likelihood Of Impact: Medium
+
+The `deepLink` helper function has been renamed to `deep_link`.
+
+```diff
+- $userLink = deepLink()->username('FooUser'); // https://t.me/FooUser
++ $userLink = deep_link()->username('FooUser'); // https://t.me/FooUser
+```
+
+---
+
+## Testing
+
+> Likelihood Of Impact: High
+
+### FormDataParsed class removed
+
+The `FormDataParsed` helper class has been removed.\
+You can now use the `RequestData` class provided by the `assertRaw` callback method.
+
+**Before:**
+
+```php
+$bot->assertRaw(function (Request $request): bool {
+    $parsed = FormDataParser::parse($request);
+    $caption = $parsed->params['caption'];
+    $photo = $parsed->files['photo'];
+
+    return $caption === 'Hello' && $photo->getSize() < 1024;
+});
+```
+
+**After:**
+
+```php
+$bot->assertRaw(function (RequestData $request, ResponseData $response): bool {
+    $caption = $request->get('caption');
+    $photo = $request->file('photo');
+
+    return $caption === 'Hello' && $photo->getSize() < 1024;
+});
+```
+
+### `assertRaw()` Callbacks
+
+The `assertRaw()` method now supports callbacks that return `void`, allowing you to write assertions without explicitly returning a value.
+
+**Example:**
+
+```php
+// Before (still supported)
+$bot->assertRaw(function ($request) {
+    return $request->method() === 'sendMessage';
+});
+
+// After
+$bot->assertRaw(function ($request): void {
+    expect($request->method())->toBe('sendMessage');
+});
+```
+
+Callbacks returning a boolean are still supported, so **no changes are required** to existing code.
+
+---
+
+# From 3.x to 4.x
+
+> Estimated Upgrade Time: 1.5 Hours
+
+## Updating dependencies
+
+> Likelihood Of Impact: High
+
+### PHP 8.2.0 required
+
+Nutgram now requires PHP 8.2.0 or greater.
+
+### Laravel support moved in another package
+
+Starting from the latest update, the Laravel support for Nutgram has been moved to a new package. To continue utilizing Laravel functionality in Nutgram, it is necessary to install the composer package "nutgram/laravel":
+
+```bash
+composer require nutgram/laravel
+```
+
+To streamline the integration process, the previous package `nutgram/nutgram` is now included within the `nutgram/laravel` package.\
+This means that if you install `nutgram/laravel`, you can safely remove `nutgram/nutgram` as it is already incorporated.
+
+## Enums
+
+### Attributes to Enums
+
+> Likelihood Of Impact: Medium
+
+The Attributes (Class with constants) have been converted to Enums.
+If you were previously using the value directly, now you will need to use `->value` to obtain the raw value.
+
+### Renamed namespace
+
+> Likelihood Of Impact: Medium
+
+The namespace has been renamed using `Properties` name:
+
+```diff
+- use SergiX44\Nutgram\Telegram\Attributes\X;
++ use SergiX44\Nutgram\Telegram\Properties\X;
+```
+
+### Naming
+
+> Likelihood Of Impact: Medium
+
+The names of the enums are now in **singular** form.
+
+| From               | To                |
+| :----------------- | :---------------- |
+| ChatActions        | ChatAction        |
+| Emojis             | DiceEmoji         |
+| MessageEntityTypes | MessageEntityType |
+| MessageTypes       | MessageType       |
+| PassportSources    | PassportSource    |
+| PassportTypes      | PassportType      |
+| UpdateTypes        | UpdateType        |
+
+## Nutgram config
+
+### Config parameter
+
+> Likelihood Of Impact: High
+
+The constructor of the `Nutgram` class now accepts the `Configuration` class as the second parameter.
+
+```diff
+- $bot = new Nutgram('TOKEN', [
+-     'timeout' => 5 
+- ]);
++ $bot = new Nutgram('TOKEN', new Configuration(
++     clientTimeout: 5
++ ));
+```
+
+### split\_long\_messages option
+
+> Likelihood Of Impact: Medium
+
+The feature "Split long text message to multiple messages" has been removed and replaced by the Chunked endpoints:
+`sendChunkedMessage`, `sendChunkedPhoto`, `sendChunkedAudio`, `sendChunkedDocument`, `sendChunkedVideo`,
+`sendChunkedAnimation`, and `sendChunkedVoice`.
+
+## Types
+
+### StickerSet object
+
+> Likelihood Of Impact: Low
+
+The deprecated `contains_mask` property from `StickerSet` object has been removed.
+Use `sticker_type` property instead.
+
+### Custom types
+
+> Likelihood Of Impact: Low
+
+We have made a complete revision by replacing our custom-created objects, namely
+`EditedMessage`, `ChannelPost`, and `EditedChannelPost`, with the `Message` object within the `Update`.
+This change applies to their respective properties: `edited_message`, `channel_post`, and `edited_channel_post`.
+
+## Endpoints
+
+### Signature
+
+> Likelihood Of Impact: Very High
+
+The conversion of all endpoint signatures from **array** to **parameters** enables
+the convenient utilization of **named parameters**.
+Moreover, the parameter sorting will be configured in a way that mandatory parameters come first,
+followed by optional ones, while the `$clientOpt` parameter, if present, will always be placed at the end.
+
+You'll need to convert the usages from the old logic to the new one like this example:
+
+```diff
+- $bot->sendMessage('my text', [
+-     'disable_notification' => true
+- ]);
++ $bot->sendMessage('my text', 
++     disable_notification: true
++ );
+```
+
+### Group method
+
+> Likelihood Of Impact: High
+
+The `group` method has been modified from the old logic, where it accepted the middleware as a parameter,
+to the new logic, where the middleware is set using the `middleware` method.
+
+The updated code would be as follows:
+
+```diff
+- $bot->group(Middleware::class, function (Nutgram $bot){
+-     // Your handlers here
+- });
++ $bot->group(function (Nutgram $bot){
++     // Your handlers here
++ })->middleware(Middleware::class);
+```
+
+## Handlers
+
+### onPoll handler
+
+> Likelihood Of Impact: Medium
+
+The deprecated `onPoll` handler has been removed.
+Instead, you need to use `onUpdatePoll` handler:
+
+```diff
+- $bot->onPoll(YourPollHandler::class);
++ $bot->onUpdatePoll(YourPollHandler::class);
+```
+
+### Case sensitive pattern
+
+> Likelihood Of Impact: Medium
+
+The `$pattern` parameter used in the specified handlers: `onCallbackQueryData`, `onPreCheckoutQueryPayload`, `onSuccessfulPaymentPayload`, `onText`, `onCommand`, `onException` and `onApiError` is now **case sensitive**.
+
+## Persisting data
+
+### setData & getData
+
+> Likelihood Of Impact: Medium
+
+The methods `setData` and `getData` have been renamed to `set` and `get` respectively.
+
+## Miscellaneous
+
+We also encourage you to view the changes in the `nutgram/nutgram` [GitHub repository](https://github.com/nutgram/nutgram).
+While many of these changes are not required, you may wish to keep these files in sync with your application.
+Some of these changes will be covered in this upgrade guide, but others,
+such as changes to configuration files or comments, will not be.
+You can easily view the changes with the [GitHub comparison tool](https://github.com/laravel/laravel/compare/3.x...4.x)
+and choose which updates are important to you.
+
+---
+
+# From 2.x to 3.x
+
+The breaking changes contained in the 3.x version are all following the release 6.0 of the Telegram bot API.
+
+## Removed Methods
+
+Telegram removed this already deprecated API calls:
+
+- `getChatMembersCount` replaced by `getChatMemberCount`
+- `kickChatMember` replaced by `banChatMember`
+
+## Renamed Properties
+
+- Renamed the fields `voice_chat_scheduled`, `voice_chat_started`, `voice_chat_ended`, and `voice_chat_participants_invited` to `video_chat_scheduled`, `video_chat_started`, `video_chat_ended`, and `video_chat_participants_invited` in the class `Message`.
+- Renamed the field `can_manage_voice_chats` to `can_manage_video_chats` in the class `ChatMemberAdministrator`
+
+## Renamed Parameters
+
+- Renamed the parameter `can_manage_voice_chats` to `can_manage_video_chats` in the method `promoteChatMember`.
+
+---
+
+# From 1.x to 2.x
+
+The update to the version 2.x contains only one breaking change.
+
+## Update dependencies
+
+The Nutgram must be renamed:
+
+- `sergix44/nutgram` to `nutgram/nutgram`

@@ -15,6 +15,7 @@
         <summary type="html"><![CDATA[Nutgram 5 is out! This release brings dependency injection to class-based commands, lets you control how often]]></summary>
         <content type="html"><![CDATA[<p>Nutgram 5 is out! This release brings dependency injection to class-based commands, lets you control how often
 your bot reports file transfer progress, and makes it easier to test what your bot sends to Telegram.</p>
+<!-- -->
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="commands-and-handlers">Commands and handlers<a href="https://nutgram.dev/blog/nutgram-5#commands-and-handlers" class="hash-link" aria-label="Direct link to Commands and handlers" title="Direct link to Commands and handlers" translate="no">​</a></h2>
 <ul>
 <li class=""><strong>Constructor injection for command classes.</strong> <code>onCommand()</code> resolves command classes through the container,

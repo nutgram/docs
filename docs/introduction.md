@@ -1,0 +1,32 @@
+# Introduction
+
+![](https://nutgram.dev/img/logo-intro.png)
+
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/nutgram/nutgram.svg?style=flat-square)](https://packagist.org/packages/nutgram/nutgram)
+[![Maintainability](https://api.codeclimate.com/v1/badges/86c4ca3dae8f64db80f7/maintainability)](https://codeclimate.com/github/nutgram/nutgram/maintainability)
+[![Total Downloads](https://img.shields.io/packagist/dt/nutgram/nutgram.svg?style=flat-square)](https://packagist.org/packages/nutgram/nutgram)
+[![License](https://poser.pugx.org/nutgram/nutgram/license)](https://packagist.org/packages/nutgram/nutgram)
+
+> The Telegram bot library that doesn't drive you nuts
+
+Taking advantage of the **PHP 8.2** features, this framework and tries to make the **speed**, **scalability** and **flexibility** of use its strength, allowing to quickly make simple bots, but at the same time, it provides
+more **advanced features** to handle even the most complicated flows.
+
+```php
+<?php
+
+use SergiX44\Nutgram\Nutgram;
+
+$bot = new Nutgram($_ENV['TOKEN']);
+
+$bot->onCommand('start', function(Nutgram $bot) {
+    $bot->sendMessage('Ciao!');
+});
+
+$bot->onText('My name is {name}', function(Nutgram $bot, string $name) {
+    $bot->sendMessage("Hi $name");
+});
+
+$bot->run();
+
+```

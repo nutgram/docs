@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "nutgram",
+      "type": "archive",
+      "description": "Builds and maintains Telegram bots with Nutgram 5, the PHP framework for the Telegram Bot API (packages nutgram/nutgram, nutgram/laravel, nutgram/symfony-bundle). Use when PHP code uses SergiX44\\Nutgram, when adding or changing a Telegram bot's commands, handlers, middleware, conversations, inline menus, keyboards or webhook, or when someone asks for a Telegram bot in PHP.",
+      "url": "/.well-known/agent-skills/nutgram.tar.gz",
+      "digest": "sha256:19aaad34c85adb1446e77c0ef6f4f7e145a9ba3b51368a9bc00d2b3119a671a2"
+    },
+    {
+      "name": "nutgram-testing",
+      "type": "skill-md",
+      "description": "Writes and fixes automated tests for Telegram bots built with Nutgram 5 (PHP), using its fake bot instead of the real Telegram API. Use when adding or debugging PHPUnit or Pest tests for Nutgram handlers, commands, middleware, conversations or inline menus, or when a test needs fake Telegram updates or API responses.",
+      "url": "/.well-known/agent-skills/nutgram-testing/SKILL.md",
+      "digest": "sha256:fdf04e6b4411eff1b9d2ab961275586c313269a433b2673e993b8579b8992e1f"
+    },
+    {
+      "name": "nutgram-upgrade",
+      "type": "skill-md",
+      "description": "Upgrades PHP projects from Nutgram 4.x to 5.x (nutgram/nutgram 5, nutgram/laravel 2, nutgram/symfony-bundle 2) and fixes the breaking changes. Use when composer.json requires nutgram/nutgram ^4, nutgram/laravel ^1 or nutgram/symfony-bundle ^1, when asked to upgrade or migrate a Nutgram bot, or when code uses removed 4.x APIs such as registerCommand(), command classes that extend Command, Telegram types created with ::make(), deepLink(), beginThread() or FormDataParser.",
+      "url": "/.well-known/agent-skills/nutgram-upgrade/SKILL.md",
+      "digest": "sha256:1d83b6004113c0fa28f56f02a6395dd853966dd9ffdb8341f02a8a3c8f40e9f9"
+    }
+  ]
+}

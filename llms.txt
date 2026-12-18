@@ -1,0 +1,60 @@
+# Nutgram
+
+> The Telegram bot framework that doesn't drive you nuts. Documentation for Nutgram 5.x.
+
+Each link points to the Markdown version of a page. AI agents can install the agent skills listed at https://nutgram.dev/.well-known/agent-skills/index.json.
+
+## Introduction
+
+- [Introduction](https://nutgram.dev/docs/introduction.md): Taking advantage of the PHP 8.2 features, this framework and tries to make the speed, scalability and flexibility of use its strength, allowing to quickly make simple bots, but at the same time, it provides more advanced features to handle even the most complicated flows.
+
+## Getting Started
+
+- [Installation](https://nutgram.dev/docs/configuration/installation.md): Composer, Configuration
+- [Cache](https://nutgram.dev/docs/configuration/cache.md): Configuration
+- [Logging](https://nutgram.dev/docs/configuration/logging.md): Configuration
+- [Laravel](https://nutgram.dev/docs/configuration/laravel.md): Configuration, Commands, Logging, Handlers definition, Mixins, Webhook updates, Facade support, Middleware, Testing
+- [Symfony](https://nutgram.dev/docs/configuration/symfony.md): Configuration, Commands, Logging, Cache, Webhook updates
+- [AI agents](https://nutgram.dev/docs/configuration/ai.md): Agent skills, llms.txt
+
+## Usage
+
+- [Getting Updates](https://nutgram.dev/docs/usage/getting_updates.md): Polling, Webhook, Customization, Retrieving updates manually
+- [Sending Requests](https://nutgram.dev/docs/usage/sending_requests.md): Uploading media, Downloading media, Progress Handling, Formatting options, Available methods, Chunked methods, Reply directly to incoming updates
+- [Handlers](https://nutgram.dev/docs/usage/handlers.md): Concept, Available Handlers, Specific & Special Handlers, Handlers Pattern, Handlers Priority, Disable handler registration, Automatically register bot commands, OOP
+- [Middleware](https://nutgram.dev/docs/usage/middleware.md): Passing data, Before & After, Skipping global middlewares for a specific handler, OOP, Retrieve handler parameters, Handlers Tagging, Groups, Ephemeral support, Flow
+- [Rate Limiting](https://nutgram.dev/docs/usage/rate_limiting.md): Rate Limiters, Throttle Parameters, Skip Rate Limiter, Rate Limit Exceeded, Advanced example
+- [Keyboards](https://nutgram.dev/docs/usage/keyboards.md): Inline Keyboard, Reply Keyboard, Force Reply
+- [Conversations](https://nutgram.dev/docs/usage/conversations.md): Concept, Creating Conversations, Begin a Conversation, Funnel Escaping, Stop Conversation on Generic Handlers, Middleware, Closing Hook, Procedural Usage, Inline Usage, Advanced
+- [Inline Menu](https://nutgram.dev/docs/usage/inline_menu.md): Methods, Example
+- [Helpers](https://nutgram.dev/docs/usage/helpers.md): Proxy Methods, Persisting Data, Deep Link Builder, Constants, Enums
+- [Extend](https://nutgram.dev/docs/usage/extend.md): The framework provides multiple ways to extends its functionalities.
+- [Bulk Messenger](https://nutgram.dev/docs/usage/bulk_messenger.md): Methods, Usage
+- [Web Validation](https://nutgram.dev/docs/usage/web_validation.md): Login Widget, Mini App
+- [Handling Exceptions](https://nutgram.dev/docs/usage/exceptions.md): Software Exceptions, Telegram API Errors
+
+## Testing
+
+- [Introduction](https://nutgram.dev/docs/testing/introduction.md): Getting a Fake instance, Base Methods
+- [Hearing updates](https://nutgram.dev/docs/testing/hearing.md): Overview, Available Methods
+- [Mock incoming responses](https://nutgram.dev/docs/testing/mocking.md): Overview, Available Methods
+- [Available Assertions](https://nutgram.dev/docs/testing/asserting.md): Overview, Available Assertions, Asserting files
+- [Examples](https://nutgram.dev/docs/testing/examples.md): Send a message, Send multiple messages, Remove a keyboard, OnlyDev Middleware, Feedback Conversation
+
+## Upgrading
+
+- [From 4.x to 5.x](https://nutgram.dev/docs/upgrading/from-4.x-to-5.x.md): Updating dependencies, Configuration, Registering Commands via OOP, File handling, Bot API, Special Handlers, Removed make method from Telegram Types, Removed deprecations, Conversation class, Changed Webhook signature, Renamed deepLink function, Testing
+- [From 3.x to 4.x](https://nutgram.dev/docs/upgrading/from-3.x-to-4.x.md): Updating dependencies, Enums, Nutgram config, Types, Endpoints, Handlers, Persisting data, Miscellaneous
+- [From 2.x to 3.x](https://nutgram.dev/docs/upgrading/from-2.x-to-3.x.md): Removed Methods, Renamed Properties, Renamed Parameters
+- [From 1.x to 2.x](https://nutgram.dev/docs/upgrading/from-1.x-to-2.x.md): Update dependencies
+
+## Agent skills
+
+- [Best practices](https://nutgram.dev/.well-known/agent-skills/nutgram/references/best-practices.md): Rules for building reliable, secure and maintainable Telegram bots with Nutgram 5, each with the reason behind it and a link to the documentation.
+- [Skill: nutgram](https://nutgram.dev/.well-known/agent-skills/nutgram/SKILL.md): Builds and maintains Telegram bots with Nutgram 5, the PHP framework for the Telegram Bot API (packages nutgram/nutgram, nutgram/laravel, nutgram/symfony-bundle). Use when PHP code uses SergiX44\Nutgram, when adding or changing a Telegram bot's commands, handlers, middleware, conversations, inline menus, keyboards or webhook, or when someone asks for a Telegram bot in PHP.
+- [Skill: nutgram-testing](https://nutgram.dev/.well-known/agent-skills/nutgram-testing/SKILL.md): Writes and fixes automated tests for Telegram bots built with Nutgram 5 (PHP), using its fake bot instead of the real Telegram API. Use when adding or debugging PHPUnit or Pest tests for Nutgram handlers, commands, middleware, conversations or inline menus, or when a test needs fake Telegram updates or API responses.
+- [Skill: nutgram-upgrade](https://nutgram.dev/.well-known/agent-skills/nutgram-upgrade/SKILL.md): Upgrades PHP projects from Nutgram 4.x to 5.x (nutgram/nutgram 5, nutgram/laravel 2, nutgram/symfony-bundle 2) and fixes the breaking changes. Use when composer.json requires nutgram/nutgram ^4, nutgram/laravel ^1 or nutgram/symfony-bundle ^1, when asked to upgrade or migrate a Nutgram bot, or when code uses removed 4.x APIs such as registerCommand(), command classes that extend Command, Telegram types created with ::make(), deepLink(), beginThread() or FormDataParser.
+
+## Optional
+
+- [Full documentation](https://nutgram.dev/llms-full.txt): Every page above in a single Markdown file.
