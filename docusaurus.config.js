@@ -12,6 +12,10 @@ const config = {
   url: 'https://nutgram.dev',
   baseUrl: '/',
   onBrokenLinks: 'throw',
+  future: {
+    // Turns on the Docusaurus v4 changes, including the faster build of @docusaurus/faster (Rspack, SWC).
+    v4: true,
+  },
   markdown: {
     mermaid: true,
     hooks: {
@@ -144,6 +148,8 @@ const config = {
         hashed: true,
       }),
     ],
+    // llms.txt, Markdown pages and the agent skills: see docs/configuration/ai.md
+    './plugins/agents',
   ],
 };
 
